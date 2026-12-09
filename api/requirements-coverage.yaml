@@ -1,0 +1,22 @@
+# Product rules and where they are applied.
+# Each rule is covered by at least one operation (x-requirements in openapi.yaml) or by a mechanism outside the API.
+# tools/verify_contract.py fails otherwise.
+rules:
+  - {id: BR-01, label: "The AI student holds exactly one hidden misconception per hunt"}
+  - {id: BR-02, label: "The misconception never leaves the server before the hunt is resolved", mechanism: "Leak guard on every student reply, injection screening of learner input, judge returns codes only (docs/05)."}
+  - {id: BR-03, label: "The learner teaches through free-text turns; the student answers in character"}
+  - {id: BR-04, label: "The wrong belief shows in subtle, consistent statements, never stated outright", mechanism: "Student prompt, consistency check and offline evaluation set run in CI (docs/05)."}
+  - {id: BR-05, label: "The learner names the belief in a diagnosis, with limited attempts (S-02)"}
+  - {id: BR-06, label: "After a correct diagnosis the learner must fix the belief; the student shows a visible AHA"}
+  - {id: BR-07, label: "A hunt has a turn budget (S-01) and expires after inactivity (S-04)", mechanism: "Scheduled task resolves inactive hunts as EXPIRED and emits hunt.expired (docs/modules/hunts.md)."}
+  - {id: BR-08, label: "Hints are available at a point cost (S-03, S-06)"}
+  - {id: BR-09, label: "A debrief reveals the misconception, its symptoms and the score after resolution"}
+  - {id: BR-10, label: "The report shows which misconceptions the learner spotted, fixed or missed"}
+  - {id: BR-11, label: "Any subject and any level: subjects, topics and difficulties"}
+  - {id: BR-12, label: "Arabic, French and English, with an optional code-switching student"}
+  - {id: BR-13, label: "Misconceptions come from real courses, written by instructors and reviewed before use"}
+  - {id: BR-14, label: "Instructors see class aggregates; individual results only with the learner's consent"}
+  - {id: BR-15, label: "LLM cost is bounded by per-learner quotas (S-05, S-07) and rate limits"}
+  - {id: BR-16, label: "A learner can delete their account and data"}
+  - {id: BR-17, label: "Administrators change settings, roles and status without a deployment; every change is audited"}
+  - {id: BR-18, label: "The jury can sign in with a demo account during judging only", mechanism: "Feature flag `judgeDemo` enables a reserved address with a fixed code; off outside the judging window."}

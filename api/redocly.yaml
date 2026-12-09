@@ -1,0 +1,7 @@
+# Redocly lint, in addition to Spectral. Pinned version: @redocly/cli 1.34.24.
+extends:
+  - recommended-strict
+rules:
+  operation-4xx-problem-details-rfc7807: error
+  no-server-example.com: error
+  operation-4xx-response: error

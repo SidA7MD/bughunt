@@ -1,0 +1,17 @@
+{
+  "name": "bug-hunt-api-contract",
+  "private": true,
+  "description": "Lint tooling for the OpenAPI contract. Exact versions, installed with npm ci.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "lint": "spectral lint openapi.yaml --ruleset .spectral.yaml --fail-severity=warn && redocly lint openapi.yaml --config redocly.yaml",
+    "reference": "redocly build-docs openapi.yaml -o ../references/reference-api.html --title \"Bug Hunt API\"",
+    "mock": "prism mock openapi.yaml --host 127.0.0.1 --port 4010 --cors=false"
+  },
+  "devDependencies": {
+    "@stoplight/prism-cli": "5.16.0",
+    "@stoplight/spectral-cli": "6.17.1",
+    "@stoplight/spectral-owasp-ruleset": "2.0.1",
+    "@redocly/cli": "1.34.24"
+  }
+}

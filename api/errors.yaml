@@ -1,0 +1,258 @@
+# Error code catalogue. Source of truth for business codes, checked against openapi.yaml by tools/verify_contract.py.
+errors:
+- code: VALIDATION_FAILED
+  status: 400
+  meaning: One or more fields are invalid; detail per field in `errors`.
+  clientAction: Show the error next to the field; do not retry as is.
+  rules: []
+- code: MALFORMED_REQUEST
+  status: 400
+  meaning: 'Unreadable body: invalid JSON, wrong content type or malformed header.'
+  clientAction: 'Client bug: log and fix.'
+  rules: []
+- code: IDEMPOTENCY_KEY_REQUIRED
+  status: 400
+  meaning: The operation requires the `Idempotency-Key` header.
+  clientAction: 'Client bug: generate one UUID per user intention.'
+  rules: []
+- code: AUTHENTICATION_REQUIRED
+  status: 401
+  meaning: No token supplied.
+  clientAction: Go to sign-in.
+  rules: []
+- code: TOKEN_EXPIRED
+  status: 401
+  meaning: The access token has expired.
+  clientAction: Refresh once, then replay the request once with the same idempotency key.
+  rules: []
+- code: TOKEN_INVALID
+  status: 401
+  meaning: Token unreadable, badly signed, revoked or meant for another audience.
+  clientAction: Clear local tokens and sign in again.
+  rules: []
+- code: REFRESH_TOKEN_INVALID
+  status: 401
+  meaning: Refresh token unknown, expired or revoked.
+  clientAction: Sign in again with a code.
+  rules: []
+- code: REFRESH_TOKEN_REUSED
+  status: 401
+  meaning: 'An already used refresh token was presented: the whole session is revoked.'
+  clientAction: Sign in again; never retry.
+  rules: []
+- code: FORBIDDEN
+  status: 403
+  meaning: The account's roles do not allow this operation.
+  clientAction: 'Client bug: the screen should not offer the action.'
+  rules: []
+- code: ACCOUNT_SUSPENDED
+  status: 403
+  meaning: The account is suspended.
+  clientAction: Show the suspension screen with the support contact.
+  rules:
+  - BR-17
+- code: BOT_CHECK_FAILED
+  status: 403
+  meaning: Turnstile token missing or invalid.
+  clientAction: Run the Turnstile check again.
+  rules: []
+- code: SELF_ROLE_CHANGE_FORBIDDEN
+  status: 403
+  meaning: An administrator cannot change their own roles or status.
+  clientAction: Ask another administrator.
+  rules:
+  - BR-17
+- code: NOT_FOUND
+  status: 404
+  meaning: The resource does not exist or belongs to another account. Both answer the same.
+  clientAction: Remove the item and refresh the list.
+  rules: []
+- code: IDEMPOTENCY_REQUEST_IN_PROGRESS
+  status: 409
+  meaning: A request with the same key is still being processed.
+  clientAction: Wait `Retry-After`, replay with the same key, 3 times at most. Do not reload.
+  rules: []
+- code: HUNT_NOT_ACTIVE
+  status: 409
+  meaning: The hunt is resolved or expired; no further action is possible.
+  clientAction: Reload the hunt and open its debrief.
+  rules:
+  - BR-07
+- code: HUNT_VERSION_MISMATCH
+  status: 409
+  meaning: The hunt changed since the screen showed it (`huntVersion`).
+  clientAction: Reload the hunt, show the real state, let the learner act again.
+  rules:
+  - BR-03
+- code: HUNT_BUSY
+  status: 409
+  meaning: A turn or diagnosis of this hunt is still being evaluated.
+  clientAction: Wait for the `turn.completed` or `diagnosis.evaluated` signal, then reload.
+  rules:
+  - BR-03
+- code: DIAGNOSIS_ALREADY_MATCHED
+  status: 409
+  meaning: The belief was already found; the hunt is in correction.
+  clientAction: Reload the hunt; offer teaching turns only.
+  rules:
+  - BR-06
+- code: HINT_LIMIT_REACHED
+  status: 409
+  meaning: All hints of this hunt (S-03) are used.
+  clientAction: Hide the hint button.
+  rules:
+  - BR-08
+  - S-03
+- code: HUNT_NOT_RESOLVED
+  status: 409
+  meaning: The debrief exists only after resolution.
+  clientAction: Keep the hunt screen open.
+  rules:
+  - BR-02
+  - BR-09
+- code: ACTIVE_HUNT_LIMIT_REACHED
+  status: 409
+  meaning: The learner already has S-09 unresolved hunts.
+  clientAction: Offer to resume or abandon an active hunt.
+  rules:
+  - S-09
+- code: TURN_ALREADY_FLAGGED
+  status: 409
+  meaning: This turn was already reported by this learner.
+  clientAction: Show the turn as reported.
+  rules: []
+- code: TURN_NOT_COMPLETED
+  status: 409
+  meaning: Only a completed reply can be reported.
+  clientAction: Wait for the reply.
+  rules: []
+- code: CLASS_FULL
+  status: 409
+  meaning: The class reached its member limit (S-08).
+  clientAction: Tell the learner to contact the instructor.
+  rules:
+  - S-08
+- code: ALREADY_CLASS_MEMBER
+  status: 409
+  meaning: The learner is already a member of this class.
+  clientAction: Reload the memberships.
+  rules:
+  - BR-14
+- code: MISCONCEPTION_NOT_EDITABLE
+  status: 409
+  meaning: Only a DRAFT or REJECTED misconception can be changed, submitted or archived this way.
+  clientAction: Reload the misconception.
+  rules:
+  - BR-13
+- code: MISCONCEPTION_NOT_IN_REVIEW
+  status: 409
+  meaning: The misconception is not waiting for review.
+  clientAction: Reload the review queue.
+  rules:
+  - BR-13
+- code: VERSION_MISMATCH
+  status: 412
+  meaning: The resource changed since it was read (`If-Match`).
+  clientAction: Reload, show the new values, let the user decide.
+  rules: []
+- code: IDEMPOTENCY_KEY_REUSED
+  status: 422
+  meaning: The same key was already used for a different request.
+  clientAction: 'Client bug: one key per intention.'
+  rules: []
+- code: EMAIL_INVALID
+  status: 422
+  meaning: The address cannot receive a code (syntax, disposable domain, blocked).
+  clientAction: Show the error under the field.
+  rules: []
+- code: OTP_INVALID
+  status: 422
+  meaning: Wrong code. `remainingAttempts` gives the attempts left.
+  clientAction: Show the error and clear the code field.
+  rules: []
+- code: OTP_EXPIRED
+  status: 422
+  meaning: Code expired or request unknown.
+  clientAction: Offer to send a new code.
+  rules: []
+- code: OTP_ATTEMPTS_EXCEEDED
+  status: 422
+  meaning: Maximum attempts reached for this code.
+  clientAction: Offer to send a new code.
+  rules: []
+- code: TOPIC_NOT_AVAILABLE
+  status: 422
+  meaning: Unknown or inactive topic, or no published misconception for this language and difficulty.
+  clientAction: Reload topics and their available difficulties.
+  rules:
+  - BR-11
+  - BR-12
+- code: MESSAGE_REJECTED
+  status: 422
+  meaning: The text was refused by the content policy (abuse, personal data, attempt to extract the hidden belief by injection).
+  clientAction: Show the policy message; let the learner rephrase.
+  rules:
+  - BR-02
+- code: CLASS_JOIN_CODE_INVALID
+  status: 422
+  meaning: No open class has this join code.
+  clientAction: Show the error under the field.
+  rules:
+  - BR-14
+- code: MISCONCEPTION_INCOMPLETE
+  status: 422
+  meaning: Submission needs correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing.
+  clientAction: Highlight the missing fields.
+  rules:
+  - BR-13
+- code: SETTING_VALUE_INVALID
+  status: 422
+  meaning: A setting value is outside its bounds or inconsistent; detail in `errors`.
+  clientAction: Show the error next to the setting.
+  rules:
+  - BR-17
+- code: APP_VERSION_UNSUPPORTED
+  status: 426
+  meaning: Application version below the minimum.
+  clientAction: Show the blocking update screen.
+  rules: []
+- code: PRECONDITION_REQUIRED
+  status: 428
+  meaning: The operation requires `If-Match`.
+  clientAction: 'Client bug: send the `ETag` read earlier.'
+  rules: []
+- code: RATE_LIMITED
+  status: 429
+  meaning: Too many requests for this account, device or address.
+  clientAction: Wait `Retry-After`; one retry if the user triggered it.
+  rules:
+  - BR-15
+- code: OTP_RESEND_TOO_EARLY
+  status: 429
+  meaning: A code was sent recently to this address.
+  clientAction: Show the countdown to `resendAvailableAt`.
+  rules: []
+- code: DAILY_HUNT_QUOTA_REACHED
+  status: 429
+  meaning: The learner started S-05 hunts today (UTC).
+  clientAction: Show when the quota resets (`Retry-After`).
+  rules:
+  - BR-15
+  - S-05
+- code: DAILY_TURN_QUOTA_REACHED
+  status: 429
+  meaning: The learner sent S-07 turns today (UTC).
+  clientAction: Show when the quota resets (`Retry-After`).
+  rules:
+  - BR-15
+  - S-07
+- code: INTERNAL_ERROR
+  status: 500
+  meaning: Unexpected server error. `traceId` finds the incident.
+  clientAction: One retry after random backoff for a read or idempotent call (same key); otherwise generic message with traceId.
+  rules: []
+- code: SERVICE_UNAVAILABLE
+  status: 503
+  meaning: Maintenance or a dependency (LLM provider, database) is unavailable.
+  clientAction: Wait `Retry-After`, 2 retries at most, then degraded mode.
+  rules: []

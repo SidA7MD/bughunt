@@ -1,0 +1,109 @@
+# Contract lint rules. Run in CI on every pull request that touches api/.
+# Versions pinned in package.json: @stoplight/spectral-cli 6.17.1, @stoplight/spectral-owasp-ruleset 2.0.1.
+extends:
+  - spectral:oas
+  - "@stoplight/spectral-owasp-ruleset"
+
+functions: []
+
+rules:
+  # --- Project conventions -------------------------------------------------
+  ms-operation-phase:
+    description: Every operation states its build phase (x-phase).
+    severity: error
+    given: $.paths[*][get,put,post,patch,delete]
+    then:
+      field: x-phase
+      function: truthy
+
+  ms-operation-error-codes:
+    description: Every operation lists its error codes (x-error-codes).
+    severity: error
+    given: $.paths[*][get,put,post,patch,delete]
+    then:
+      field: x-error-codes
+      function: truthy
+
+  ms-operation-roles:
+    description: Every operation declares its allowed roles (x-roles).
+    severity: error
+    given: $.paths[*][get,put,post,patch,delete]
+    then:
+      field: x-roles
+      function: truthy
+
+  ms-operation-id-camel-case:
+    description: operationId in camelCase, verb first.
+    severity: error
+    given: $.paths[*][*].operationId
+    then:
+      function: casing
+      functionOptions:
+        type: camel
+
+  ms-property-camel-case:
+    description: JSON property names in camelCase.
+    severity: error
+    given: $.components.schemas[*].properties[?(@property != 'Content-Type' && @property != 'Content-Length' && @property != 'x-amz-checksum-sha256')]~
+    then:
+      function: casing
+      functionOptions:
+        type: camel
+
+  ms-path-kebab-case:
+    description: Path segments in lower case with hyphens, parameters in camelCase in braces.
+    severity: error
+    given: $.paths
+    then:
+      field: "@key"
+      function: pattern
+      functionOptions:
+        match: "^/v1(/([a-z0-9]+(-[a-z0-9]+)*|\\{[a-z][A-Za-z0-9]*\\}))+$"
+
+  ms-error-problem-json:
+    description: Error responses use application/problem+json.
+    severity: error
+    given: $.components.responses[*].content
+    then:
+      field: application/problem+json
+      function: truthy
+
+  ms-no-float-numbers:
+    description: No JSON number with a fraction anywhere except coordinates; counts, scores and percentages are integers.
+    severity: error
+    given: $.components.schemas[*].properties[*]
+    then:
+      field: type
+      function: pattern
+      functionOptions:
+        notMatch: "^number$"
+
+  ms-operation-requirements:
+    description: Every operation lists the product rules it applies (x-requirements).
+    severity: error
+    given: $.paths[*][get,put,post,patch,delete]
+    then:
+      field: x-requirements
+      function: defined
+
+  # CORS policy: none. The web app is served from the same origin as the API, mobile apps are not
+  # subject to CORS. Emitting no Access-Control-Allow-Origin IS the policy, so the rule that requires one is off.
+  owasp:api8:2023-define-cors-origin: "off"
+
+overrides:
+  # Sign-in: public by nature (no session exists yet). Protected by Turnstile, single-use codes and rate limits.
+  - files:
+      - "openapi.yaml#/paths/~1v1~1auth~1otp-requests"
+      - "openapi.yaml#/paths/~1v1~1auth~1otp-verifications"
+      - "openapi.yaml#/paths/~1v1~1auth~1token-refreshes"
+    rules:
+      owasp:api2:2023-write-restricted: "off"
+      owasp:api8:2023-define-error-responses-401: "off"
+  # Public read-only catalogue: no personal data, no misconception content.
+  - files:
+      - "openapi.yaml#/paths/~1v1~1app~1config"
+      - "openapi.yaml#/paths/~1v1~1subjects"
+      - "openapi.yaml#/paths/~1v1~1subjects~1%7BsubjectId%7D~1topics"
+    rules:
+      owasp:api2:2023-read-restricted: "off"
+      owasp:api8:2023-define-error-responses-401: "off"
