@@ -13,7 +13,7 @@
     "dev": "npm run generate && vite",
     "build": "npm run generate && tsc --noEmit && vite build",
     "typecheck": "npm run generate && tsc --noEmit",
-    "lint": "eslint . && prettier --check .",
+    "lint": "npm run generate && eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "npm run generate && vitest run",
     "mock": "prism mock ../api/openapi.yaml --host 127.0.0.1 --port 4010 --cors=false",
