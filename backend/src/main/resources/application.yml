@@ -1,3 +1,21 @@
 spring:
   application:
     name: bughunt
+  jackson:
+    deserialization:
+      # docs/01-conventions.md section 5: an unknown request field is refused (400 VALIDATION_FAILED, NOT_ALLOWED).
+      fail-on-unknown-properties: true
+  mvc:
+    problemdetails:
+      # Errors come only from ProblemHandler, with the catalogue code and trace id.
+      enabled: false
+
+server:
+  error:
+    whitelabel:
+      enabled: false
+
+bughunt:
+  problems:
+    # Base of Problem.type, followed by the code in kebab case. Domain to confirm (README, open points).
+    type-base-uri: https://api.bughunt.app/problems/
