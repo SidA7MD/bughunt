@@ -6927,7 +6927,7 @@ components:
         message:
           type: string
           minLength: 1
-          maxLength: 2000
+          maxLength: 1000
           pattern: ^[^\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]*$
     Diagnosis:
       type: object
