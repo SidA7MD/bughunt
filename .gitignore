@@ -24,3 +24,9 @@ __pycache__/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Web application: generated client, build and test output
+web/src/api/generated/
+web/dist/
+web/playwright-report/
+web/test-results/

@@ -16,6 +16,34 @@ server:
       enabled: false
 
 bughunt:
+  database:
+    # One schema per module, one migration sequence each (docs/08-data-model.md).
+    schemas: platform, admin, catalog
+  rate-limits:
+    # Phase 1 operations are public: counted per client address. Server configuration, not a setting S-xx.
+    address:
+      quota: 120
+      window-seconds: 60
+    # Header holding the client address when the edge sets it (CF-Connecting-IP behind the tunnel). Empty: socket.
+    client-address-header: ""
+  app:
+    # getAppConfig. Domain, links and contact to confirm (README, open points).
+    minimum-versions:
+      android: 1.0.0
+      ios: 1.0.0
+      web: 1.0.0
+    latest-versions:
+      android: 1.0.0
+      ios: 1.0.0
+      web: 1.0.0
+    terms-version: "2026-12-01"
+    privacy-policy-url: https://bughunt.app/privacy
+    terms-url: https://bughunt.app/terms
+    support-email: support@bughunt.app
+    # Same limits as the contract: TurnCreate.message maxLength 2000, diagnosis statement maxLength 500.
+    max-message-length: 2000
+    max-diagnosis-length: 500
+    supported-languages: ar, fr, en
   problems:
     # Base of Problem.type, followed by the code in kebab case. Domain to confirm (README, open points).
     type-base-uri: https://api.bughunt.app/problems/

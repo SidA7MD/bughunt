@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens (frontend guide section 2.3). Red (--bug) is reserved for the hidden misconception and nothing else.
+ * Logical properties only: the same layout mirrors in Arabic.
+ */
+:root {
+  --paper: #ffffff;
+  --ink: #121316;
+  --mute: #5d6168;
+  --rule: #e3e4e7;
+  --wash: #f5f5f6;
+  --bug: #d6331f;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e0f11;
+    --ink: #eceae6;
+    --mute: #a3a6ad;
+    --rule: #2a2c31;
+    --wash: #17181b;
+    --bug: #ff6a52;
+  }
+}
+
+@theme {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-rule: var(--rule);
+  --color-wash: var(--wash);
+  --color-bug: var(--bug);
+  --font-sans: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --radius-control: 8px;
+  --radius-sheet: 12px;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+html[lang='ar'] {
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  line-height: 1.8;
+  letter-spacing: 0;
+}
+
+html[lang='ar'] .font-display {
+  font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

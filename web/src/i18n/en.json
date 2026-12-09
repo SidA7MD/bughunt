@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Bug Hunt"
+  },
+  "language": {
+    "label": "Language",
+    "ar": "العربية",
+    "fr": "Français",
+    "en": "English"
+  },
+  "start": {
+    "title": "Teach a classmate who is wrong",
+    "lead": "An AI student holds one hidden wrong belief. Explain, ask questions, find the belief, then fix it.",
+    "rulesTitle": "How a hunt works",
+    "turns": "{count, plural, one {# message to teach} other {# messages to teach}}",
+    "attempts": "{count, plural, one {# try to name the bug} other {# tries to name the bug}}",
+    "hints": "{count, plural, =0 {No hints} one {# hint, at a cost} other {# hints, each at a cost}}",
+    "dailyHunts": "{count, plural, one {# hunt a day} other {# hunts a day}}",
+    "activeHunts": "{count, plural, one {# unfinished hunt at a time} other {Up to # unfinished hunts at a time}}",
+    "messageLength": "Messages up to {max, number} characters"
+  },
+  "state": {
+    "loading": "Loading…",
+    "offline": "Offline. Check your connection.",
+    "retry": "Try again",
+    "traceId": "Reference: {traceId}",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "update": {
+    "title": "A new version is ready",
+    "body": "Reload to keep playing.",
+    "action": "Reload"
+  },
+  "errors": {
+    "APP_VERSION_UNSUPPORTED": "This version is too old. Reload to update.",
+    "INTERNAL_ERROR": "Something went wrong on our side.",
+    "MALFORMED_REQUEST": "The application sent a request the server could not read.",
+    "NOT_FOUND": "This page does not exist or is no longer available.",
+    "RATE_LIMITED": "Too many requests. Wait a moment, then try again.",
+    "SERVICE_UNAVAILABLE": "The service is unavailable right now. Try again in a minute.",
+    "VALIDATION_FAILED": "Some information is not valid."
+  }
+}

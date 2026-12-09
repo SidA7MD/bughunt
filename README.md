@@ -74,6 +74,23 @@ cd api && npm run mock
 cd api && npm run reference
 ```
 
+Backend (Java 25; integration tests start PostgreSQL 17 in Docker with Testcontainers):
+
+```bash
+cd backend && ./mvnw verify
+```
+
+Web application (Node.js 24; the API client is generated from the contract, never edited by hand):
+
+```bash
+cd web && npm ci --ignore-scripts
+npm run dev          # http://127.0.0.1:5173, /v1 proxied to the Prism mock (start it with: npm run mock)
+npm run lint && npm run typecheck && npm test
+npx vite build && npx playwright install chromium && npm run e2e   # three languages and axe, against Prism
+```
+
+`BUGHUNT_API=http://127.0.0.1:8080 npm run dev` points the web application at a running backend instead of the mock.
+
 Verified state of this folder: `openapi-spec-validator` valid; Spectral with the OWASP ruleset, zero warnings; Redocly valid; `verify_contract.py` consistent (49 operations, 46 codes, 18 rules covered, `Location` or a declared exception on every 201, a schema-valid example on every request and 2xx response); Prism mock serving the examples. Each gate was seen failing on a faulty case: an invalid example, a 201 without `Location`, an unused code, a fractional score field, a 4xx without `application/problem+json`. The OWASP gate also caught a real flaw in the first draft (administration endpoints with learner security), fixed by ADR 0007.
 
 ## Shape of the API

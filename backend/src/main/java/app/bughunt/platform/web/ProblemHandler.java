@@ -14,6 +14,8 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -47,6 +49,7 @@ class ProblemHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ProblemHandler.class);
     private static final Pattern INSTANCE = Pattern.compile("^/[A-Za-z0-9/_.-]{0,499}$");
+    private static final int DEPENDENCY_RETRY_SECONDS = 30;
     private static final Map<String, FieldErrorCode> CONSTRAINTS = Map.ofEntries(
             Map.entry("NotNull", FieldErrorCode.REQUIRED),
             Map.entry("NotBlank", FieldErrorCode.REQUIRED),
@@ -135,6 +138,14 @@ class ProblemHandler {
         return problem(ErrorCode.NOT_FOUND, request, List.of(), null, null);
     }
 
+    /** The database is down or unreachable: a dependency outage, not a bug (docs/03-errors.md, 503). */
+    @ExceptionHandler(DataAccessResourceFailureException.class)
+    ResponseEntity<ProblemDetail> databaseUnavailable(DataAccessResourceFailureException e,
+            HttpServletRequest request) {
+        log.error("Database unavailable, traceId={}", TraceIds.of(request), MessageFreeThrowable.of(e));
+        return problem(ErrorCode.SERVICE_UNAVAILABLE, request, List.of(), null, DEPENDENCY_RETRY_SECONDS);
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> unexpected(Exception e, HttpServletRequest request) {
         log.error("Unexpected error, traceId={}", TraceIds.of(request), MessageFreeThrowable.of(e));
@@ -162,7 +173,9 @@ class ProblemHandler {
         if (remainingAttempts != null) {
             body.setProperty("remainingAttempts", remainingAttempts);
         }
-        var response = ResponseEntity.status(code.status()).contentType(MediaType.APPLICATION_PROBLEM_JSON);
+        var response = ResponseEntity.status(code.status())
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .cacheControl(CacheControl.noStore());
         if (retryAfterSeconds != null) {
             body.setProperty("retryAfterSeconds", retryAfterSeconds);
             response.header(HttpHeaders.RETRY_AFTER, Integer.toString(retryAfterSeconds));
