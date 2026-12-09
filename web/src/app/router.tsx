@@ -1,16 +1,42 @@
-import { Outlet, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { Link, Outlet, createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
+import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { session } from '../api/session';
+import { SignInScreen } from '../features/auth/SignInScreen';
+import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { StartScreen } from '../features/start/StartScreen';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 
+const useSignedIn = (): boolean =>
+  useSyncExternalStore(
+    (listener) => session.subscribe(listener),
+    () => session.isSignedIn(),
+    () => false,
+  );
+
 const Layout = () => {
   const { t } = useTranslation();
+  const signedIn = useSignedIn();
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <header className="border-b border-rule">
         <div className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-4 px-4 py-3">
-          <span className="font-display text-[20px] font-semibold">{t('app.name')}</span>
-          <LanguageSwitcher />
+          <Link to="/" className="font-display text-[20px] font-semibold">
+            {t('app.name')}
+          </Link>
+          <nav aria-label={t('nav.label')} className="flex items-center gap-2">
+            {signedIn ? (
+              <Link
+                to="/settings"
+                className="flex min-h-11 items-center rounded-[8px] px-3 font-medium"
+                activeProps={{ className: 'bg-wash font-semibold' }}
+              >
+                {t('nav.settings')}
+              </Link>
+            ) : (
+              <LanguageSwitcher />
+            )}
+          </nav>
         </div>
       </header>
       <Outlet />
@@ -27,10 +53,42 @@ const NotFound = () => {
   );
 };
 
-const rootRoute = createRootRoute({ component: Layout, notFoundComponent: NotFound });
-const startRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: StartScreen });
+/** Screens of a signed-in account: without a session, go to sign-in and come back afterwards. */
+const requireSession = ({ location }: { location: { href: string } }) => {
+  if (!session.isSignedIn()) {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router's redirect protocol.
+    throw redirect({ to: '/sign-in', search: { redirect: location.href } });
+  }
+};
 
-export const router = createRouter({ routeTree: rootRoute.addChildren([startRoute]) });
+const rootRoute = createRootRoute({ component: Layout, notFoundComponent: NotFound });
+
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-in',
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
+    typeof search.redirect === 'string' ? { redirect: search.redirect } : {},
+  component: function SignIn() {
+    const { redirect: target } = signInRoute.useSearch();
+    return <SignInScreen redirect={target} />;
+  },
+});
+
+const startRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  beforeLoad: requireSession,
+  component: StartScreen,
+});
+
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  beforeLoad: requireSession,
+  component: SettingsScreen,
+});
+
+export const router = createRouter({ routeTree: rootRoute.addChildren([signInRoute, startRoute, settingsRoute]) });
 
 declare module '@tanstack/react-router' {
   interface Register {

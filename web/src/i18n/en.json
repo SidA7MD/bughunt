@@ -17,7 +17,8 @@
     "hints": "{count, plural, =0 {No hints} one {# hint, at a cost} other {# hints, each at a cost}}",
     "dailyHunts": "{count, plural, one {# hunt a day} other {# hunts a day}}",
     "activeHunts": "{count, plural, one {# unfinished hunt at a time} other {Up to # unfinished hunts at a time}}",
-    "messageLength": "Messages up to {max, number} characters"
+    "messageLength": "Messages up to {max, number} characters",
+    "greeting": "Hello, {name}"
   },
   "state": {
     "loading": "Loading…",
@@ -25,7 +26,8 @@
     "retry": "Try again",
     "traceId": "Reference: {traceId}",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "offlineShort": "Offline"
   },
   "update": {
     "title": "A new version is ready",
@@ -33,12 +35,52 @@
     "action": "Reload"
   },
   "errors": {
+    "ACCOUNT_SUSPENDED": "This account is suspended.",
     "APP_VERSION_UNSUPPORTED": "This version is too old. Reload to update.",
+    "AUTHENTICATION_REQUIRED": "Sign in to continue.",
+    "FORBIDDEN": "Your account cannot do this.",
+    "IDEMPOTENCY_KEY_REQUIRED": "The application sent an incomplete request.",
+    "IDEMPOTENCY_KEY_REUSED": "The application sent an incomplete request.",
+    "IDEMPOTENCY_REQUEST_IN_PROGRESS": "Still working on it. Try again in a moment.",
     "INTERNAL_ERROR": "Something went wrong on our side.",
     "MALFORMED_REQUEST": "The application sent a request the server could not read.",
     "NOT_FOUND": "This page does not exist or is no longer available.",
+    "PRECONDITION_REQUIRED": "The application sent an incomplete request.",
     "RATE_LIMITED": "Too many requests. Wait a moment, then try again.",
+    "REFRESH_TOKEN_INVALID": "Your session has ended. Sign in again.",
+    "REFRESH_TOKEN_REUSED": "Your session has ended. Sign in again.",
     "SERVICE_UNAVAILABLE": "The service is unavailable right now. Try again in a minute.",
-    "VALIDATION_FAILED": "Some information is not valid."
+    "TOKEN_EXPIRED": "Your session has ended. Sign in again.",
+    "TOKEN_INVALID": "Your session has ended. Sign in again.",
+    "VALIDATION_FAILED": "Some information is not valid.",
+    "VERSION_MISMATCH": "This changed elsewhere. Here is the current state."
+  },
+  "nav": {
+    "label": "Main",
+    "settings": "Settings"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "lead": "Enter your e-mail address to find your hunts and your report.",
+    "email": "E-mail address",
+    "submit": "Continue",
+    "invalidEmail": "Enter a valid e-mail address."
+  },
+  "settings": {
+    "title": "Settings",
+    "displayName": "Display name",
+    "save": "Save",
+    "changedElsewhere": "This changed elsewhere. Here is the current state.",
+    "signOut": "Sign out",
+    "deleteTitle": "Delete my account",
+    "deleteBody": "Your profile, hunts and results are deleted for good.",
+    "delete": "Delete my account",
+    "deleteConfirm": "Delete your account and all your data?",
+    "deleteNow": "Delete",
+    "keepAccount": "Keep my account"
+  },
+  "suspended": {
+    "title": "Your account is suspended",
+    "body": "Write to support to know more."
   }
 }

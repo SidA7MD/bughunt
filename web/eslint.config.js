@@ -18,7 +18,7 @@ export default tseslint.config(
       'boundaries/elements': [
         { type: 'app', pattern: 'src/app' },
         { type: 'feature', pattern: 'src/features/*' },
-        { type: 'shared', pattern: ['src/ui', 'src/lib', 'src/api', 'src/i18n', 'src/test'] },
+        { type: 'shared', pattern: ['src/ui', 'src/lib', 'src/api', 'src/i18n', 'src/realtime', 'src/test'] },
       ],
       // Relative imports without extensions, as TypeScript writes them.
       'import/resolver': { node: { extensions: ['.ts', '.tsx', '.js', '.json'] } },

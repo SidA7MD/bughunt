@@ -1,0 +1,41 @@
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { getGetMeQueryKey, type RealtimeEvent } from '../api/generated/bug-hunt';
+
+/**
+ * Which cached reads a signal makes stale (frontend guide section 8.4). Types whose screens do not exist yet are
+ * absent; an unknown type invalidates nothing, and sync keeps going.
+ */
+const keysFor = (signal: RealtimeEvent): QueryKey[] => {
+  switch (signal.type) {
+    case 'report.updated':
+      return [getGetMeQueryKey()];
+    default:
+      return [];
+  }
+};
+
+/** Signals on the same resource within a second give one reload (frontend guide section 8.4). */
+export const createInvalidator = (client: QueryClient, windowMs = 1000) => {
+  const pending = new Map<string, QueryKey>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const flush = () => {
+    timer = undefined;
+    const keys = [...pending.values()];
+    pending.clear();
+    keys.forEach((queryKey) => void client.invalidateQueries({ queryKey }));
+  };
+
+  return {
+    signal(signal: RealtimeEvent): void {
+      keysFor(signal).forEach((key) => pending.set(JSON.stringify(key), key));
+      if (pending.size > 0 && timer === undefined) {
+        timer = setTimeout(flush, windowMs);
+      }
+    },
+    /** `resyncRequired`: every cached read may be stale. */
+    resync(): void {
+      void client.invalidateQueries();
+    },
+  };
+};
