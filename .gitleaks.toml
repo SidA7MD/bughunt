@@ -1,0 +1,21 @@
+# Gitleaks configuration: the default rules, plus an allowlist of the exact fake values
+# used as examples in the API contract and in the references generated from it.
+# Only these literal values are allowed. Never allowlist a whole file or a whole rule:
+# a real secret in the same file must still fail the gate.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Documented fake example values (openapi.yaml examples, generated references)"
+regexTarget = "secret"
+regexes = [
+  # Example access tokens: header {"alg":"ES256"}, payload {"sub":"0194b1c2"}, signature "signature" / "newsignature".
+  '''^eyJhbGciOiJFUzI1NiJ9\.eyJzdWIiOiIwMTk0YjFjMiJ9\.c2lnbmF0dXJl$''',
+  '''^eyJhbGciOiJFUzI1NiJ9\.eyJzdWIiOiIwMTk0YjFjMiJ9\.bmV3c2lnbmF0dXJl$''',
+  # Example refresh tokens.
+  '''^r9Qm1pZt7Vx2Lk8Nf3Hs6Dw0Jc5Ba4Ey1Gu9Io7Pa2S$''',
+  '''^x4Rt8Yu1Io3Pa6Sd9Fg2Hj5Kl7Zx0Cv4Bn8Mq1We3Rt$''',
+  # Example OpenTelemetry trace ids in error responses.
+  '''^4bf92f3577b34da6a3ce929d0e0e4736$''',
+  '''^0af7651916cd43dd8448eb211c80319c$''',
+]
