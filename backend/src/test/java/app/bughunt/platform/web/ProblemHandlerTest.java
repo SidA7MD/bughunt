@@ -26,6 +26,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -147,6 +148,15 @@ class ProblemHandlerTest {
     }
 
     @Test
+    void answers_service_unavailable_with_retry_after_when_the_database_is_down() throws Exception {
+        mvc.perform(get("/probe/database-down"))
+                .andExpect(problem(503, "SERVICE_UNAVAILABLE"))
+                .andExpect(header().string("Retry-After", "30"))
+                .andExpect(jsonPath("$.retryAfterSeconds").value(30))
+                .andExpect(header().string("Cache-Control", "no-store"));
+    }
+
+    @Test
     void hides_unexpected_errors_behind_internal_error() throws Exception {
         mvc.perform(get("/probe/crash"))
                 .andExpect(problem(500, "INTERNAL_ERROR"))
@@ -232,6 +242,11 @@ class ProblemHandlerTest {
         @GetMapping("/probe/quota")
         void quota() {
             throw ApiException.withRetryAfter(ErrorCode.DAILY_TURN_QUOTA_REACHED, 3600);
+        }
+
+        @GetMapping("/probe/database-down")
+        void databaseDown() {
+            throw new CannotGetJdbcConnectionException("Failed to obtain JDBC Connection");
         }
 
         @GetMapping("/probe/crash")
