@@ -36,7 +36,7 @@ describe('SettingsScreen', () => {
   });
 
   it('saves the name with the version it showed', async () => {
-    const fetchMock = vi.fn((url: string, init?: RequestInit) =>
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
       Promise.resolve(init?.method === 'PATCH' ? json(200, me(5, 'Sidi')) : json(200, me(4))),
     );
     vi.stubGlobal('fetch', fetchMock);
@@ -60,7 +60,7 @@ describe('SettingsScreen', () => {
     let reads = 0;
     vi.stubGlobal(
       'fetch',
-      vi.fn((url: string, init?: RequestInit) => {
+      vi.fn((_url: string, init?: RequestInit) => {
         if (init?.method === 'PATCH') {
           return Promise.resolve(json(412, { code: 'VERSION_MISMATCH' }));
         }
@@ -77,7 +77,7 @@ describe('SettingsScreen', () => {
 
   it('asks once, then deletes with one key reused for a retry', async () => {
     let deletions = 0;
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) => {
       if (url === '/v1/me/account-deletion') {
         deletions += 1;
         return Promise.resolve(
@@ -97,7 +97,7 @@ describe('SettingsScreen', () => {
     expect(await screen.findByText('sign-in page')).toBeInTheDocument();
     const keys = fetchMock.mock.calls
       .filter(([url]) => url === '/v1/me/account-deletion')
-      .map(([, init]) => header(init as RequestInit, 'Idempotency-Key'));
+      .map(([, init]) => header(init, 'Idempotency-Key'));
     expect(keys).toHaveLength(2);
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
     expect(keys[1]).toBe(keys[0]);

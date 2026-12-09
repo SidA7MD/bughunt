@@ -8,10 +8,9 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
-import type { ComponentType } from 'react';
 
 /** Renders one screen at `/` inside a real router, with `/sign-in` and `/home` as places to land. */
-export const renderRoute = (Screen: ComponentType) => {
+export const renderRoute = (Screen: () => React.JSX.Element) => {
   const root = createRootRoute({ component: Outlet });
   const router = createRouter({
     routeTree: root.addChildren([
