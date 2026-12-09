@@ -17,6 +17,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,12 +25,16 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -42,6 +47,7 @@ import org.springframework.web.bind.annotation.RestController;
 class ProblemHandlerTest {
 
     private static final String SECRET = "Writing b = a creates an independent copy";
+    private static final String KEY = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
     @Autowired
     private MockMvc mvc;
@@ -65,6 +71,63 @@ class ProblemHandlerTest {
                 .andExpect(problem(400, "VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[0].field").value("huntVersion"))
                 .andExpect(jsonPath("$.errors[0].code").value("INVALID_FORMAT"));
+    }
+
+    @Test
+    void maps_constraint_violations_to_field_codes() throws Exception {
+        send("{\"huntVersion\": 0, \"message\": \"" + "x".repeat(21) + "\"}")
+                .andExpect(problem(400, "VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'huntVersion')].code").value("OUT_OF_RANGE"))
+                .andExpect(jsonPath("$.errors[?(@.field == 'message')].code").value("TOO_LONG"));
+        send("{\"huntVersion\": 9, \"message\": \"\"}")
+                .andExpect(jsonPath("$.errors[0].code").value("TOO_SHORT"));
+        send("{\"huntVersion\": 9}")
+                .andExpect(jsonPath("$.errors[0].field").value("message"))
+                .andExpect(jsonPath("$.errors[0].code").value("REQUIRED"));
+    }
+
+    @Test
+    void reports_a_missing_parameter_as_required() throws Exception {
+        mvc.perform(get("/probe/page").header("X-App-Platform", "WEB"))
+                .andExpect(problem(400, "VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("limit"))
+                .andExpect(jsonPath("$.errors[0].code").value("REQUIRED"));
+    }
+
+    /** A header name such as X-App-Platform breaks the FieldError.field pattern: no field error for headers. */
+    @Test
+    void answers_malformed_request_to_a_missing_or_badly_typed_header() throws Exception {
+        mvc.perform(get("/probe/page").param("limit", "20"))
+                .andExpect(problem(400, "MALFORMED_REQUEST"))
+                .andExpect(jsonPath("$", not(hasKey("errors"))));
+        write(KEY, "\"3\"").andExpect(status().isNoContent());
+        write("not-a-uuid", "\"3\"")
+                .andExpect(problem(400, "MALFORMED_REQUEST"))
+                .andExpect(jsonPath("$", not(hasKey("errors"))));
+    }
+
+    @Test
+    void answers_idempotency_key_required_to_a_missing_idempotency_key() throws Exception {
+        write(null, "\"3\"").andExpect(problem(400, "IDEMPOTENCY_KEY_REQUIRED"));
+    }
+
+    @Test
+    void answers_precondition_required_to_a_missing_if_match() throws Exception {
+        write(KEY, null).andExpect(problem(428, "PRECONDITION_REQUIRED"));
+    }
+
+    @Test
+    void reports_a_badly_typed_parameter_as_invalid_format() throws Exception {
+        mvc.perform(get("/probe/page").header("X-App-Platform", "WEB").param("limit", "twenty"))
+                .andExpect(problem(400, "VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.errors[0].field").value("limit"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_FORMAT"));
+    }
+
+    @Test
+    void answers_malformed_request_to_a_wrong_content_type() throws Exception {
+        mvc.perform(post("/probe/turns").contentType(MediaType.TEXT_PLAIN).content("hello"))
+                .andExpect(problem(400, "MALFORMED_REQUEST"));
     }
 
     @Test
@@ -118,6 +181,17 @@ class ProblemHandlerTest {
         return mvc.perform(post("/probe/turns").contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
+    private ResultActions write(String idempotencyKey, String ifMatch) throws Exception {
+        var request = post("/probe/writes");
+        if (idempotencyKey != null) {
+            request.header("Idempotency-Key", idempotencyKey);
+        }
+        if (ifMatch != null) {
+            request.header("If-Match", ifMatch);
+        }
+        return mvc.perform(request);
+    }
+
     private static org.springframework.test.web.servlet.ResultMatcher problem(int status, String code) {
         return result -> {
             status().is(status).match(result);
@@ -139,6 +213,15 @@ class ProblemHandlerTest {
 
         @PostMapping("/probe/turns")
         void turn(@Valid @RequestBody ProbeTurn turn) {
+        }
+
+        @GetMapping("/probe/page")
+        void page(@RequestHeader("X-App-Platform") String platform, @RequestParam int limit) {
+        }
+
+        @PostMapping("/probe/writes")
+        @ResponseStatus(HttpStatus.NO_CONTENT)
+        void write(@RequestHeader("Idempotency-Key") UUID key, @RequestHeader("If-Match") String ifMatch) {
         }
 
         @GetMapping("/probe/refusal")
