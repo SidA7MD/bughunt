@@ -158,6 +158,6 @@ GET  /v1/me/report                               200  MASTERED, DETECTED_NOT_COR
 | --- | --- | --- |
 | Final domain | Phase 1 deployment | Replaces `bughunt.app` |
 | LLM provider and model | Phase 3 | Adapter configuration and cost budget in `05-ai-student-engine.md` |
-| E-mail provider | Phase 2 | Adapter behind the outbox |
+| E-mail provider | Not needed (ADR 0013) | Sign-in sends no e-mail; needed again only if a code returns |
 | Seed misconceptions (at least 3 subjects × 3 difficulties × 3 languages) | Phase 3 | `evals/` and the jury demo |
 | Security contact address | Phase 1 | `SECURITY.md` |
