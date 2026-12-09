@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Bug Hunt"
+  },
+  "language": {
+    "label": "Langue",
+    "ar": "العربية",
+    "fr": "Français",
+    "en": "English"
+  },
+  "start": {
+    "title": "Enseignez à un camarade qui se trompe",
+    "lead": "Un élève IA cache une croyance erronée. Expliquez, questionnez, trouvez-la, puis corrigez-la.",
+    "rulesTitle": "Comment se déroule une partie",
+    "turns": "{count, plural, one {# message pour enseigner} other {# messages pour enseigner}}",
+    "attempts": "{count, plural, one {# essai pour nommer l'erreur} other {# essais pour nommer l'erreur}}",
+    "hints": "{count, plural, =0 {Aucun indice} one {# indice, avec une pénalité} other {# indices, chacun avec une pénalité}}",
+    "dailyHunts": "{count, plural, one {# partie par jour} other {# parties par jour}}",
+    "activeHunts": "{count, plural, one {# partie en cours à la fois} other {Jusqu'à # parties en cours à la fois}}",
+    "messageLength": "Messages de {max, number} caractères au plus"
+  },
+  "state": {
+    "loading": "Chargement…",
+    "offline": "Hors ligne. Vérifiez votre connexion.",
+    "retry": "Réessayer",
+    "traceId": "Référence : {traceId}",
+    "copy": "Copier",
+    "copied": "Copié"
+  },
+  "update": {
+    "title": "Une nouvelle version est prête",
+    "body": "Rechargez pour continuer à jouer.",
+    "action": "Recharger"
+  },
+  "errors": {
+    "APP_VERSION_UNSUPPORTED": "Cette version est trop ancienne. Rechargez pour la mettre à jour.",
+    "INTERNAL_ERROR": "Un problème est survenu de notre côté.",
+    "MALFORMED_REQUEST": "L'application a envoyé une requête que le serveur n'a pas pu lire.",
+    "NOT_FOUND": "Cette page n'existe pas ou n'est plus disponible.",
+    "RATE_LIMITED": "Trop de requêtes. Patientez un instant, puis réessayez.",
+    "SERVICE_UNAVAILABLE": "Le service est indisponible pour le moment. Réessayez dans une minute.",
+    "VALIDATION_FAILED": "Certaines informations ne sont pas valides."
+  }
+}
