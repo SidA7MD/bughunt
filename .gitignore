@@ -30,3 +30,7 @@ web/src/api/generated/
 web/dist/
 web/playwright-report/
 web/test-results/
+
+# Generated secrets (backend/tools/GenerateKeys.java)
+bughunt.env
+*.env

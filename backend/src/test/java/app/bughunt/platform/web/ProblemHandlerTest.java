@@ -37,6 +37,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 /**
  * Every error is an RFC 9457 problem with a catalogue code and a trace id (docs/03-errors.md). The probe
@@ -156,6 +157,14 @@ class ProblemHandlerTest {
                 .andExpect(header().string("Cache-Control", "no-store"));
     }
 
+    /** A client that hangs up (a closed event stream) is not an error: nothing to answer, nothing logged as one. */
+    @Test
+    void stays_quiet_when_the_client_is_gone(CapturedOutput output) throws Exception {
+        mvc.perform(get("/probe/client-gone"));
+
+        assertThat(output.getAll()).doesNotContain("Unexpected error").doesNotContain("Failure in @ExceptionHandler");
+    }
+
     @Test
     void hides_unexpected_errors_behind_internal_error() throws Exception {
         mvc.perform(get("/probe/crash"))
@@ -247,6 +256,11 @@ class ProblemHandlerTest {
         @GetMapping("/probe/database-down")
         void databaseDown() {
             throw new CannotGetJdbcConnectionException("Failed to obtain JDBC Connection");
+        }
+
+        @GetMapping("/probe/client-gone")
+        void clientGone() throws AsyncRequestNotUsableException {
+            throw new AsyncRequestNotUsableException("Response not usable after response errors.");
         }
 
         @GetMapping("/probe/crash")

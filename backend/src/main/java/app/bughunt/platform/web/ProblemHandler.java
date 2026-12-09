@@ -30,6 +30,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -144,6 +145,15 @@ class ProblemHandler {
             HttpServletRequest request) {
         log.error("Database unavailable, traceId={}", TraceIds.of(request), MessageFreeThrowable.of(e));
         return problem(ErrorCode.SERVICE_UNAVAILABLE, request, List.of(), null, DEPENDENCY_RETRY_SECONDS);
+    }
+
+    /**
+     * The client hung up, typically a closed event stream: there is no one to answer and nothing went wrong. Writing a
+     * problem into the closed {@code text/event-stream} response would fail.
+     */
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    void clientGone(AsyncRequestNotUsableException e) {
+        log.debug("Client disconnected before the response ended");
     }
 
     @ExceptionHandler(Exception.class)

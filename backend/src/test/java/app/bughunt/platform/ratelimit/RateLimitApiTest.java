@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.bughunt.support.TestDatabase;
+import app.bughunt.support.TestKeys;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -18,6 +19,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -28,6 +30,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
         "bughunt.rate-limits.client-address-header=CF-Connecting-IP"})
 @AutoConfigureMockMvc
 @Import({TestDatabase.class, RateLimitApiTest.FixedClock.class})
+@ContextConfiguration(initializers = TestKeys.class)
 class RateLimitApiTest {
 
     /** A fixed instant in the middle of a window: no test ever crosses a window boundary. */

@@ -74,10 +74,16 @@ cd api && npm run mock
 cd api && npm run reference
 ```
 
-Backend (Java 25; integration tests start PostgreSQL 17 in Docker with Testcontainers):
+Backend (Java 25; integration tests start PostgreSQL 17 in Docker with Testcontainers and generate their own keys):
 
 ```bash
 cd backend && ./mvnw verify
+```
+
+Running the backend needs PostgreSQL (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`) and four secrets, never committed. Generate them once per environment with the JDK alone:
+
+```bash
+java backend/tools/GenerateKeys.java > bughunt.env   # BUGHUNT_AUTH_SIGNING_JWK and three AES/HMAC keys
 ```
 
 Web application (Node.js 24; the API client is generated from the contract, never edited by hand):

@@ -7,6 +7,7 @@ import java.lang.annotation.Target;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ContextConfiguration;
 
 /**
  * The whole application against a real PostgreSQL. The rate limit is raised so tests never hit it by accident;
@@ -14,8 +15,11 @@ import org.springframework.context.annotation.Import;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(properties = "bughunt.rate-limits.address.quota=100000")
+@SpringBootTest(properties = {
+        "bughunt.rate-limits.address.quota=100000",
+        "bughunt.rate-limits.account.quota=100000"})
 @AutoConfigureMockMvc
 @Import(TestDatabase.class)
+@ContextConfiguration(initializers = TestKeys.class)
 public @interface IntegrationTest {
 }
