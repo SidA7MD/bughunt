@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# CI scratch (oasdiff base contract)
+.oasdiff-base/
+
 # Python
 __pycache__/
 *.pyc
