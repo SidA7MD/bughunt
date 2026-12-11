@@ -27,12 +27,12 @@ sequenceDiagram
   API->>DB: INSERT turn PENDING, outbox GENERATE_REPLY, hunt.pendingTurnId, COMMIT
   API-->>App: 202 turn PENDING, Location
   W->>DB: Take job (FOR UPDATE SKIP LOCKED)
-  W->>LLM: Student prompt
-  LLM-->>W: Draft reply and reaction
-  W->>LLM: Leak guard on the draft
   alt Hunt is CORRECTING
     W->>LLM: Judge: did this explanation fix the belief?
   end
+  W->>LLM: Student prompt (AHA instruction if corrected)
+  LLM-->>W: Draft reply and reaction
+  W->>LLM: Leak guard on the draft (not on an AHA reply)
   W->>DB: Lock hunt, turn still PENDING? write reply, counters, status, user_feed, COMMIT
   DB-->>App: SSE turn.completed (signal only)
   App->>API: GET /v1/hunts/{huntId}/turns/{turnId} and GET /v1/hunts/{huntId}
@@ -40,7 +40,7 @@ sequenceDiagram
 
 - **Timeouts**: 20 s per LLM call, 2 retries with backoff on transient errors. After that the turn is `FAILED` (`GENERATION_TIMEOUT` or `GENERATION_FAILED`), `turn.failed` is emitted, the turn does not count toward S-01 and the learner sends again with a new key.
 - **Leak detected**: the draft is discarded and regenerated once with a stricter instruction. A second leak gives `FAILED` with `REPLY_BLOCKED`. The leaked draft is never stored in the turn; it is logged for prompt review without learner data.
-- **Correction**: in `CORRECTING`, if the judge answers `corrected: true`, the reply is regenerated with the instruction to show the realisation, `reaction` is `AHA`, the hunt becomes `SOLVED` with outcome `SPOTTED_AND_FIXED`.
+- **Correction**: in `CORRECTING`, the judge runs first. If it answers `corrected: true`, the student is asked once for a reply that shows the realisation, `reaction` is `AHA`, and the hunt becomes `SOLVED` with outcome `SPOTTED_AND_FIXED` in the transaction that writes the reply. That reply skips the leak guard: it is visible only once the hunt is resolved and the misconception revealed. Judging first saves one student call per correcting turn (ADR 0014, free-tier limits).
 - **Budget**: when the completed turn reaches S-01 and the hunt is not solved, the hunt resolves: `REVEALED`, outcome `MISSED` (from ACTIVE) or `SPOTTED_NOT_FIXED` (from CORRECTING).
 
 ## 3. Diagnosis pipeline

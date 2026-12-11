@@ -1,6 +1,10 @@
 spring:
   application:
     name: bughunt
+  config:
+    # Local secrets (ADR 0014): the repository-root .env, read when the backend runs from backend/ or from the root.
+    # Ignored by git. In production the same names come from the environment.
+    import: optional:file:../.env[.properties],optional:file:.env[.properties]
   threads:
     # SSE streams and requests waiting on PostgreSQL never pin an OS thread (system design section 9.3).
     virtual:
@@ -22,7 +26,10 @@ server:
 bughunt:
   database:
     # One schema per module, one migration sequence each (docs/08-data-model.md).
-    schemas: platform, admin, catalog, identity, realtime, reporting
+    schemas: platform, admin, catalog, identity, realtime, reporting, game
+  platform:
+    # Signs page cursors (docs/01-conventions.md section 8). Generate it with: java backend/tools/GenerateKeys.java
+    cursor-key: ${BUGHUNT_PLATFORM_CURSOR_KEY:}
   rate-limits:
     # Phase 1 operations are public: counted per client address. Server configuration, not a setting S-xx.
     address:
@@ -71,3 +78,27 @@ bughunt:
   problems:
     # Base of Problem.type, followed by the code in kebab case. Domain to confirm (README, open points).
     type-base-uri: https://api.bughunt.app/problems/
+  worker:
+    # Outbox jobs (system design section 5.1). false on an api-only instance once the roles are split.
+    enabled: true
+    # A job whose worker died is taken again after its lease; three tries, then the turn or diagnosis is FAILED.
+    max-attempts: 3
+    lease: PT5M
+    retry-delay: PT5S
+    # Jobs run at the same time; kept low for the provider's free-tier rate limits (ADR 0014).
+    concurrency: 4
+  llm:
+    # ADR 0012 and 0014. Without a key the engine is unavailable: turns and diagnoses answer 503 SERVICE_UNAVAILABLE.
+    provider: ${BUGHUNT_LLM_PROVIDER:gemini}
+    api-key: ${BUGHUNT_LLM_API_KEY:}
+    student-model: ${BUGHUNT_LLM_STUDENT_MODEL:}
+    judge-model: ${BUGHUNT_LLM_JUDGE_MODEL:}
+    guard-model: ${BUGHUNT_LLM_GUARD_MODEL:}
+    base-url: https://generativelanguage.googleapis.com/v1beta
+    # docs/05-ai-student-engine.md section 2: 20 seconds per call, two retries on transient errors.
+    timeout: PT20S
+    retries: 2
+    retry-backoff: PT1S
+    # Circuit breaker (system design section 6.1): after this many failed calls in a row, refuse new work for a while.
+    breaker-failures: 5
+    breaker-open: PT30S

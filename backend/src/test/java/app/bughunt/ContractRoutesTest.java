@@ -35,7 +35,7 @@ import org.yaml.snakeyaml.Yaml;
 class ContractRoutesTest {
 
     /** Highest phase built so far (method/phases.md). */
-    private static final int BUILT_PHASE = 2;
+    private static final int BUILT_PHASE = 3;
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")

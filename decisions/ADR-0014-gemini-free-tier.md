@@ -30,10 +30,10 @@ Model codes and the key are configuration (`BUGHUNT_LLM_*` environment variables
 
 ## Consequences
 
-- Without a key, the application uses no provider: tests and local development run against a deterministic fake client. A key is needed only for live evaluations and real play.
+- Without a key, the running application has no provider: `createTurn` and `createDiagnosis` answer `503 SERVICE_UNAVAILABLE`, everything else works. Tests run against a scripted client in the test sources and never call the network. A key is needed only for live evaluations and real play.
 - Free-tier rate limits allow one class playing at a time or a demo, not many classes at once. A turn costs two to three calls (student, guard, judge in `CORRECTING`). When the provider answers 429, the turn fails with `GENERATION_FAILED` and does not count (section 2 of `docs/05-ai-student-engine.md`).
 - The live evaluation set runs on a small sample, not on every pull request, to stay inside the daily quota.
-- Learners' messages reach Google and may be used to improve its products. The model still receives no personal data (section 6 of `docs/05-ai-student-engine.md`), input screening still removes phone numbers and national ids, and the jury and classes are told the AI provider sees their messages.
+- Learners' messages reach Google and may be used to improve its products. The model still receives no personal data (section 6 of `docs/05-ai-student-engine.md`), input screening still refuses messages with phone numbers, national ids or e-mail addresses, and the jury and classes are told the AI provider sees their messages.
 - The 6 s p95 target may be missed when the free tier is busy; this is measured, not assumed.
 - Before any public release, the provider moves to a paid tier with no training on prompts (a new ADR).
 

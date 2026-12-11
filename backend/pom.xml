@@ -103,6 +103,16 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Prompts are code, versioned at the repository root (AGENTS.md section 4), packaged under prompts/. -->
+            <resource>
+                <directory>${project.basedir}/../prompts</directory>
+                <targetPath>prompts</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

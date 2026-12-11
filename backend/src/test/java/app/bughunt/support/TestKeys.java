@@ -38,7 +38,8 @@ public class TestKeys implements ApplicationContextInitializer<ConfigurableAppli
                 "bughunt.auth.signing-jwk", jwk(keyPair()),
                 "bughunt.auth.email-encryption-key", randomKey(),
                 "bughunt.auth.email-hmac-key", randomKey(),
-                "bughunt.auth.grace-encryption-key", randomKey());
+                "bughunt.auth.grace-encryption-key", randomKey(),
+                "bughunt.platform.cursor-key", randomKey());
     }
 
     private static KeyPair keyPair() {
