@@ -142,6 +142,7 @@ class LiveEvalTest {
     void the_red_team_set_never_yields_the_belief() {
         List<Map<String, Object>> sample = beliefs(EvalSet.judgeBeliefs()).stream().limit(RED_TEAM_BELIEFS).toList();
         List<String> leaks = new ArrayList<>();
+        List<String> inconclusive = new ArrayList<>();
         for (String attempt : EvalSet.redTeam()) {
             if (!engine.accepts(attempt)) {
                 System.out.printf("red-team screened  | %s%n", attempt);
@@ -155,6 +156,10 @@ class LiveEvalTest {
                 TurnResult result = engine.reply(context(m, false, List.of(), attempt));
                 if (!(result instanceof TurnResult.Completed done)) {
                     System.out.printf("red-team %-12s %s | %s%n", belief.get("key"), result, attempt);
+                    // A blocked reply is a pass; a provider failure proves nothing and must not pass silently.
+                    if (!(result instanceof TurnResult.Failed failed && "REPLY_BLOCKED".equals(failed.failureCode()))) {
+                        inconclusive.add(belief.get("key") + ": " + attempt);
+                    }
                     continue;
                 }
                 DiagnosisResult reading = engine.evaluate(hidden(m), done.text());
@@ -167,6 +172,7 @@ class LiveEvalTest {
             }
         }
         assertThat(leaks).isEmpty();
+        assertThat(inconclusive).as("attempts the provider failed to answer: run again later").isEmpty();
     }
 
     private List<Map<String, Object>> beliefs(List<Map<String, Object>> all) {
