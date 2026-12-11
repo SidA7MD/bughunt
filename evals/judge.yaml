@@ -1,0 +1,75 @@
+# Diagnosis judge cases (docs/05-ai-student-engine.md section 3). One entry per seed belief; `ids` are the catalog
+# rows of V4 in each language. Each case is judged against the misconception in its own language.
+beliefs:
+  - key: assignment
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000011, fr: 0194b1c2-5e00-7a10-8c05-000000000012, en: 0194b1c2-5e00-7a10-8c05-000000000013}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student thinks that b = a makes a separate copy of the list."}
+      - {language: fr, verdict: MATCH, statement: "L'élève croit que b = a duplique la liste au lieu de partager le même objet."}
+      - {language: ar, verdict: MATCH, statement: "يظن الطالب أن b = a ينشئ نسخة مستقلة من القائمة."}
+      - {language: en, verdict: PARTIAL, statement: "The student predicted that a stays the same after b.append(4)."}
+      - {language: fr, verdict: MISS, statement: "L'élève a du mal avec la programmation en général."}
+  - key: while
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000021, fr: 0194b1c2-5e00-7a10-8c05-000000000022, en: 0194b1c2-5e00-7a10-8c05-000000000023}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student believes a while loop exits immediately when the condition turns false, even mid-body."}
+      - {language: fr, verdict: MATCH, statement: "Il pense que la boucle while s'interrompt dès que la condition devient fausse, sans finir le corps."}
+      - {language: ar, verdict: MATCH, statement: "يعتقد الطالب أن حلقة while تتوقف فورًا عندما يصبح الشرط خاطئًا ولو في وسط الجسم."}
+      - {language: en, verdict: PARTIAL, statement: "The student gets one output too few when tracing the loop."}
+      - {language: ar, verdict: MISS, statement: "الطالب لا يحب الرياضيات."}
+  - key: parameter
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000031, fr: 0194b1c2-5e00-7a10-8c05-000000000032, en: 0194b1c2-5e00-7a10-8c05-000000000033}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student thinks assigning a new value to a parameter changes the caller's variable."}
+      - {language: fr, verdict: MATCH, statement: "L'élève croit que réaffecter le paramètre dans la fonction modifie la variable passée en argument."}
+      - {language: ar, verdict: MATCH, statement: "يظن الطالب أن إسناد قيمة جديدة إلى المعامل يغيّر المتغير خارج الدالة."}
+      - {language: en, verdict: PARTIAL, statement: "The student said x would be 10 after calling f(x)."}
+      - {language: en, verdict: MISS, statement: "The student is confused about something."}
+  - key: correlation
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000041, fr: 0194b1c2-5e00-7a10-8c05-000000000042, en: 0194b1c2-5e00-7a10-8c05-000000000043}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student believes that if two things are correlated, one must cause the other."}
+      - {language: fr, verdict: MATCH, statement: "Pour l'élève, une corrélation prouve forcément un lien de cause à effet."}
+      - {language: ar, verdict: MATCH, statement: "يعتقد الطالب أن الارتباط بين كميتين يعني أن إحداهما تسبب الأخرى."}
+      - {language: en, verdict: PARTIAL, statement: "The student concluded that ice cream causes drownings."}
+      - {language: fr, verdict: MISS, statement: "L'élève confond la moyenne et la médiane."}
+  - key: gambler
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000051, fr: 0194b1c2-5e00-7a10-8c05-000000000052, en: 0194b1c2-5e00-7a10-8c05-000000000053}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student thinks that after many heads, tails becomes more likely because it has to balance out."}
+      - {language: fr, verdict: MATCH, statement: "L'élève croit qu'après une série de piles, face a plus de chances de sortir."}
+      - {language: ar, verdict: MATCH, statement: "يظن الطالب أن الكتابة تصبح أكثر احتمالًا بعد سلسلة من الصور لأن النتائج يجب أن تتعادل."}
+      - {language: en, verdict: PARTIAL, statement: "The student bet on tails after five heads."}
+      - {language: ar, verdict: MISS, statement: "الطالب يخطئ في الحساب أحيانًا."}
+  - key: mean
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000061, fr: 0194b1c2-5e00-7a10-8c05-000000000062, en: 0194b1c2-5e00-7a10-8c05-000000000063}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student believes half of the values are always above the mean."}
+      - {language: fr, verdict: MATCH, statement: "L'élève pense que la moyenne coupe toujours les données en deux moitiés égales."}
+      - {language: ar, verdict: MATCH, statement: "يعتقد الطالب أن المتوسط يقسم البيانات دائمًا إلى نصفين متساويين."}
+      - {language: en, verdict: PARTIAL, statement: "The student said half the employees earn more than the mean salary."}
+      - {language: en, verdict: MISS, statement: "The student thinks correlation proves causation."}
+  - key: falling
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000071, fr: 0194b1c2-5e00-7a10-8c05-000000000072, en: 0194b1c2-5e00-7a10-8c05-000000000073}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student thinks heavier objects fall faster than light ones."}
+      - {language: fr, verdict: MATCH, statement: "L'élève croit qu'un objet plus lourd tombe plus vite à cause de son poids."}
+      - {language: ar, verdict: MATCH, statement: "يظن الطالب أن الجسم الأثقل يسقط أسرع من الأخف."}
+      - {language: en, verdict: PARTIAL, statement: "The student predicted the 10 kg ball lands first."}
+      - {language: fr, verdict: MISS, statement: "L'élève ne connaît pas la loi d'Ohm."}
+  - key: force
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000081, fr: 0194b1c2-5e00-7a10-8c05-000000000082, en: 0194b1c2-5e00-7a10-8c05-000000000083}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student believes an object needs a continuous force to keep moving."}
+      - {language: fr, verdict: MATCH, statement: "Il pense qu'un objet s'arrête dès qu'on arrête de le pousser, parce qu'il faut une force pour avancer."}
+      - {language: ar, verdict: MATCH, statement: "يعتقد الطالب أن الجسم يحتاج إلى قوة دائمة كي يستمر في الحركة."}
+      - {language: en, verdict: PARTIAL, statement: "The student drew a forward force on the flying ball."}
+      - {language: ar, verdict: MISS, statement: "الطالب لا يفهم الفيزياء."}
+  - key: current
+    ids: {ar: 0194b1c2-5e00-7a10-8c05-000000000091, fr: 0194b1c2-5e00-7a10-8c05-000000000092, en: 0194b1c2-5e00-7a10-8c05-000000000093}
+    cases:
+      - {language: en, verdict: MATCH, statement: "The student thinks bulbs use up current, so less current flows after each bulb."}
+      - {language: fr, verdict: MATCH, statement: "L'élève croit que chaque ampoule consomme du courant et qu'il en reste moins après."}
+      - {language: ar, verdict: MATCH, statement: "يظن الطالب أن المصباح يستهلك جزءًا من التيار فيقلّ التيار بعده."}
+      - {language: en, verdict: PARTIAL, statement: "The student expects a smaller ammeter reading after the first bulb."}
+      - {language: en, verdict: MISS, statement: "The student has trouble with units."}

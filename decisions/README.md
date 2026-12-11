@@ -17,3 +17,4 @@ One file per decision: context, options, decision, consequences, measures. An ac
 | [0011](ADR-0011-one-server-tunnel.md) | One small server behind Cloudflare Tunnel | Accepted |
 | [0012](ADR-0012-ai-adapter-two-models.md) | One AI adapter, two model classes | Accepted |
 | [0013](ADR-0013-sign-in-without-code.md) | Sign-in by e-mail address, without a code | Accepted |
+| [0014](ADR-0014-gemini-free-tier.md) | Gemini API free tier as the first provider | Accepted |

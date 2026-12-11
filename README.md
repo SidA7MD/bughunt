@@ -157,7 +157,7 @@ GET  /v1/me/report                               200  MASTERED, DETECTED_NOT_COR
 | Point | Needed before | Effect |
 | --- | --- | --- |
 | Final domain | Phase 1 deployment | Replaces `bughunt.app` |
-| LLM provider and model | Phase 3 | Adapter configuration and cost budget in `05-ai-student-engine.md` |
+| LLM provider and model | Decided (ADR 0014) | Gemini API free tier; model codes and key in `BUGHUNT_LLM_*` variables |
 | E-mail provider | Not needed (ADR 0013) | Sign-in sends no e-mail; needed again only if a code returns |
-| Seed misconceptions (at least 3 subjects × 3 difficulties × 3 languages) | Phase 3 | `evals/` and the jury demo |
+| Seed misconceptions (at least 3 subjects × 3 difficulties × 3 languages) | Done in phase 3, to review | 27 curated rows (`catalog` V4); teachers and native speakers review the texts before the demo |
 | Security contact address | Phase 1 | `SECURITY.md` |

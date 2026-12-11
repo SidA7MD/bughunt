@@ -83,8 +83,9 @@ The class report is computed at read time from `hunts` of members with `mode = '
 | Table | Role |
 | --- | --- |
 | `idempotency_keys` | `(account_id, key)` unique, body hash, state, stored status and body, 24-hour expiry |
-| `outbox` | Jobs for the worker: `kind` (`GENERATE_REPLY`, `JUDGE_DIAGNOSIS`, `SEND_EMAIL`), `job_key` unique, `payload`, `status` (`PENDING`, `DONE`, `FAILED`), `attempts`, `next_attempt_at`; read in batches with `FOR UPDATE SKIP LOCKED` |
-| `scheduled_locks` | Locks of scheduled tasks (hunt expiry, purges) so that one instance runs each |
+| `outbox` | Jobs for the worker: `kind` (`GENERATE_REPLY`, `JUDGE_DIAGNOSIS`, `SEND_EMAIL`), `job_key` unique, `payload`, `status` (`PENDING`, `DONE`, `FAILED`), `attempts`, `next_attempt_at`, `locked_until` (lease of the worker that took it); read in batches with `FOR UPDATE SKIP LOCKED` |
+
+Scheduled tasks that must run on one instance at a time (hunt expiry) hold a transaction-level advisory lock (`pg_try_advisory_xact_lock`) instead of a lock table: it is released with the transaction, even when the instance dies.
 
 ## 3. Hunt resolution in one transaction
 

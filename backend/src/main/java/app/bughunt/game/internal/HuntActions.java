@@ -1,0 +1,233 @@
+package app.bughunt.game.internal;
+
+import app.bughunt.admin.GameSettings;
+import app.bughunt.admin.Settings;
+import app.bughunt.catalog.Misconceptions;
+import app.bughunt.engine.Engine;
+import app.bughunt.platform.ApiException;
+import app.bughunt.platform.ErrorCode;
+import app.bughunt.platform.Ids;
+import app.bughunt.platform.Outbox;
+import java.security.SecureRandom;
+import java.sql.Date;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+/**
+ * The hunt actions, each the body of one idempotent transaction (docs/04-idempotency-and-concurrency.md section 1.3).
+ * No AI call here: a turn or diagnosis is recorded PENDING with its outbox job and answered 202 (ADR 0003).
+ *
+ * <p>Checks run in the order of docs/modules/hunts.md section 3, so a request breaking several rules always gets the
+ * same code.
+ */
+@Service
+class HuntActions {
+
+    static final String GENERATE_REPLY = "GENERATE_REPLY";
+    static final String JUDGE_DIAGNOSIS = "JUDGE_DIAGNOSIS";
+
+    private final Hunts hunts;
+    private final Turns turns;
+    private final Diagnoses diagnoses;
+    private final Resolution resolution;
+    private final Misconceptions misconceptions;
+    private final Settings settings;
+    private final Engine engine;
+    private final Outbox outbox;
+    private final Personas personas;
+    private final Ids ids;
+    private final JdbcClient jdbc;
+    private final Clock clock;
+    private final SecureRandom random = new SecureRandom();
+
+    HuntActions(Hunts hunts, Turns turns, Diagnoses diagnoses, Resolution resolution, Misconceptions misconceptions,
+            Settings settings, Engine engine, Outbox outbox, Personas personas, Ids ids, JdbcClient jdbc, Clock clock) {
+        this.hunts = hunts;
+        this.turns = turns;
+        this.diagnoses = diagnoses;
+        this.resolution = resolution;
+        this.misconceptions = misconceptions;
+        this.settings = settings;
+        this.engine = engine;
+        this.outbox = outbox;
+        this.personas = personas;
+        this.ids = ids;
+        this.jdbc = jdbc;
+        this.clock = clock;
+    }
+
+    /**
+     * createHunt. The learner's quota row is locked first: two hunts started at once by the same learner are checked
+     * one after the other against S-09 and S-05.
+     */
+    Hunts.Hunt createHunt(UUID learnerId, UUID topicId, String language, boolean codeSwitching,
+            String difficulty, UUID classId) {
+        inTransaction();
+        if (classId != null) {
+            // Classes arrive in phase 5: until then no account is a member of any class.
+            throw ApiException.of(ErrorCode.NOT_FOUND);
+        }
+        Instant now = clock.instant();
+        GameSettings limits = settings.current();
+        int huntsStarted = lockQuota(learnerId, now).huntsStarted();
+        if (hunts.countUnresolved(learnerId) >= limits.maxActiveHunts()) {
+            throw ApiException.of(ErrorCode.ACTIVE_HUNT_LIMIT_REACHED);
+        }
+        if (huntsStarted >= limits.dailyHuntQuota()) {
+            throw ApiException.withRetryAfter(ErrorCode.DAILY_HUNT_QUOTA_REACHED, secondsToMidnight(now));
+        }
+        List<UUID> candidates = misconceptions.drawable(topicId, language, difficulty);
+        if (candidates.isEmpty()) {
+            throw ApiException.of(ErrorCode.TOPIC_NOT_AVAILABLE);
+        }
+        UUID misconceptionId = draw(learnerId, candidates);
+        Personas.Persona persona = personas.next(language);
+        Hunts.Hunt hunt = new Hunts.Hunt(ids.next(), learnerId, misconceptionId, topicId, language, codeSwitching,
+                difficulty, "PRACTICE", null, "ACTIVE", null, persona.displayName(), persona.avatarKey(), 0,
+                limits.turnLimit(), 0, limits.diagnosisAttemptLimit(), limits.hintLimit(), limits.hintPenaltyPoints(),
+                null, null, null, List.of(), null, now, now, now,
+                now.plus(Duration.ofMinutes(limits.inactivityExpiryMinutes())), null, 1);
+        hunts.insert(hunt);
+        jdbc.sql("UPDATE game.daily_quotas SET hunts_started = hunts_started + 1 WHERE learner_id = :learner AND day = :day")
+                .param("learner", learnerId)
+                .param("day", Date.valueOf(day(now)))
+                .update();
+        return hunts.find(hunt.id()).orElseThrow();
+    }
+
+    /** createTurn: ownership, status, version, pending job, daily quota, content screening. */
+    Turns.Turn createTurn(UUID learnerId, UUID huntId, long huntVersion, String message) {
+        inTransaction();
+        Hunts.Hunt hunt = hunts.lock(huntId, learnerId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        if (hunt.resolved()) {
+            throw ApiException.of(ErrorCode.HUNT_NOT_ACTIVE);
+        }
+        checkVersionAndIdle(hunt, huntVersion);
+        Instant now = clock.instant();
+        GameSettings limits = settings.current();
+        Quota quota = lockQuota(learnerId, now);
+        if (quota.turnsSent() >= limits.dailyTurnQuota()) {
+            throw ApiException.withRetryAfter(ErrorCode.DAILY_TURN_QUOTA_REACHED, secondsToMidnight(now));
+        }
+        if (!engine.accepts(message)) {
+            throw ApiException.of(ErrorCode.MESSAGE_REJECTED);
+        }
+        Turns.Turn turn = turns.insertPending(ids.next(), hunt.id(), message, now);
+        hunts.markPending(hunt.id(), "TURN", turn.id(), now, expiry(now, limits));
+        jdbc.sql("UPDATE game.daily_quotas SET turns_sent = turns_sent + 1 WHERE learner_id = :learner AND day = :day")
+                .param("learner", learnerId)
+                .param("day", Date.valueOf(day(now)))
+                .update();
+        outbox.enqueue(GENERATE_REPLY, "turn:" + turn.id(), Jobs.payload(hunt.id(), turn.id()));
+        return turn;
+    }
+
+    /** createDiagnosis: ownership, status, already matched, version, pending job, content screening. */
+    Diagnoses.Diagnosis createDiagnosis(UUID learnerId, UUID huntId, long huntVersion, String statement) {
+        inTransaction();
+        Hunts.Hunt hunt = hunts.lock(huntId, learnerId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        if (hunt.resolved()) {
+            throw ApiException.of(ErrorCode.HUNT_NOT_ACTIVE);
+        }
+        if ("CORRECTING".equals(hunt.status())) {
+            throw ApiException.of(ErrorCode.DIAGNOSIS_ALREADY_MATCHED);
+        }
+        checkVersionAndIdle(hunt, huntVersion);
+        if (!engine.accepts(statement)) {
+            throw ApiException.of(ErrorCode.MESSAGE_REJECTED);
+        }
+        Instant now = clock.instant();
+        Diagnoses.Diagnosis diagnosis = diagnoses.insertPending(ids.next(), hunt.id(),
+                hunt.diagnosisAttemptsUsed() + 1, statement, now);
+        hunts.markPending(hunt.id(), "DIAGNOSIS", diagnosis.id(), now, expiry(now, settings.current()));
+        outbox.enqueue(JUDGE_DIAGNOSIS, "diagnosis:" + diagnosis.id(), Jobs.payload(hunt.id(), diagnosis.id()));
+        return diagnosis;
+    }
+
+    /**
+     * abandonHunt: REVEALED with outcome ABANDONED, as the contract states, from ACTIVE and from CORRECTING. A pending
+     * turn or diagnosis is failed and its late result discarded.
+     */
+    Hunts.Hunt abandon(UUID learnerId, UUID huntId, long huntVersion) {
+        inTransaction();
+        Hunts.Hunt hunt = hunts.lock(huntId, learnerId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        if (hunt.resolved()) {
+            throw ApiException.of(ErrorCode.HUNT_NOT_ACTIVE);
+        }
+        if (hunt.version() != huntVersion) {
+            throw ApiException.of(ErrorCode.HUNT_VERSION_MISMATCH);
+        }
+        resolution.resolve(hunt, "REVEALED", "ABANDONED", hunt.turnCount(), clock.instant());
+        return hunts.find(hunt.id()).orElseThrow();
+    }
+
+    private static void checkVersionAndIdle(Hunts.Hunt hunt, long huntVersion) {
+        if (hunt.version() != huntVersion) {
+            throw ApiException.of(ErrorCode.HUNT_VERSION_MISMATCH);
+        }
+        if (hunt.busy()) {
+            throw ApiException.of(ErrorCode.HUNT_BUSY);
+        }
+    }
+
+    /**
+     * Prefers misconceptions the learner has never met, then the one met longest ago (docs/05 section 9). Ties are
+     * broken at random so two learners do not always get the same one.
+     */
+    private UUID draw(UUID learnerId, List<UUID> candidates) {
+        Map<UUID, Instant> last = hunts.lastPlayed(learnerId, candidates).stream()
+                .collect(Collectors.toMap(Hunts.LastPlayed::misconceptionId, Hunts.LastPlayed::at));
+        List<UUID> unseen = candidates.stream().filter(id -> !last.containsKey(id)).toList();
+        if (!unseen.isEmpty()) {
+            return unseen.get(random.nextInt(unseen.size()));
+        }
+        return candidates.stream().min(Comparator.comparing(last::get)).orElseThrow();
+    }
+
+    /** Takes the learner's row for today, created if absent, and keeps it locked until the transaction ends. */
+    private Quota lockQuota(UUID learnerId, Instant now) {
+        return jdbc.sql("""
+                        INSERT INTO game.daily_quotas (learner_id, day) VALUES (:learner, :day)
+                        ON CONFLICT (learner_id, day) DO UPDATE SET hunts_started = daily_quotas.hunts_started
+                        RETURNING hunts_started, turns_sent
+                        """)
+                .param("learner", learnerId)
+                .param("day", Date.valueOf(day(now)))
+                .query((rs, row) -> new Quota(rs.getInt("hunts_started"), rs.getInt("turns_sent")))
+                .single();
+    }
+
+    private static Instant expiry(Instant now, GameSettings limits) {
+        return now.plus(Duration.ofMinutes(limits.inactivityExpiryMinutes()));
+    }
+
+    private static LocalDate day(Instant now) {
+        return LocalDate.ofInstant(now, ZoneOffset.UTC);
+    }
+
+    /** Quotas reset at midnight UTC (S-05, S-07). */
+    private static int secondsToMidnight(Instant now) {
+        Instant midnight = day(now).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        return (int) Math.max(1, Duration.between(now, midnight).toSeconds());
+    }
+
+    private static void inTransaction() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("A hunt action runs inside its idempotent transaction");
+        }
+    }
+
+    private record Quota(int huntsStarted, int turnsSent) {
+    }
+}

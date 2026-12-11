@@ -75,3 +75,25 @@ body {
     transition: none !important;
   }
 }
+
+/* The AHA (frontend guide section 5.5): the one animation of the product. Reduced motion removes it (above). */
+@keyframes bug-release {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+
+.bug-released {
+  animation: bug-release 900ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bug-released {
+    opacity: 0;
+  }
+}

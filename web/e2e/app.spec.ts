@@ -79,3 +79,27 @@ test('sends a signed-out visitor to sign-in and back afterwards', async ({ page 
 
   await expect(page).toHaveURL(/\/settings$/);
 });
+
+test('starts a hunt and opens the hunt screen with the actions the server allows', async ({ page }) => {
+  await openIn(page, 'en');
+  await page.getByLabel('E-mail address').fill('learner@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('link', { name: 'Commencer une partie' }).click();
+
+  await page.getByRole('radio', { name: 'Programmation' }).click();
+  await page.getByRole('radio', { name: 'Variables et références' }).click();
+  await page.getByRole('radio', { name: /Facile/ }).click();
+  await page.getByRole('radio', { name: 'Français' }).click();
+  await expectAccessible(page);
+  const create = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/v1/hunts'));
+  await page.getByRole('button', { name: "Rencontrer l'élève" }).click();
+
+  const request = await create;
+  expect(request.headers()['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/hunts\/0194b1c2-3d41-7f61-9c04-d4e5f6071801$/);
+  await expect(page.getByText('Expliquez, questionnez, et repérez ce qui cloche.')).toBeVisible();
+  await expect(page.getByText('Sûr de lui')).toBeVisible();
+  await expect(page.getByRole('button', { name: "Nommer l'erreur" })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Erreur cachée' })).toBeVisible();
+  await expectAccessible(page);
+});

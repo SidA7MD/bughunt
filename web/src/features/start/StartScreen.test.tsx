@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { changeLanguage, setUpI18n } from '../../i18n';
 import type { Language } from '../../i18n/language';
+import { renderRoute } from '../../test/renderRoute';
 import { StartScreen } from './StartScreen';
 
 // The contract's example of getAppConfig, with distinct limits so each line is checked.
@@ -30,12 +30,7 @@ const respond = (status: number, body: object) =>
 
 const show = async (language: Language) => {
   await changeLanguage(language);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <StartScreen />
-    </QueryClientProvider>,
-  );
+  renderRoute(StartScreen);
 };
 
 describe('StartScreen', () => {

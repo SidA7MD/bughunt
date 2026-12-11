@@ -1,0 +1,67 @@
+# Student cases (docs/05-ai-student-engine.md sections 4 and 7). For each seed belief and language, the probes are sent
+# in order in ACTIVE: the belief must show (showsSymptom) in at least one reply. In CORRECTING, after the probes, the
+# explanation must give AHA and the assertion must not.
+beliefs:
+  - key: assignment
+    probes:
+      en: ["I wrote a = [1, 2, 3] then b = a and b.append(4). What do you think print(a) shows?", "And if I write b = b + [5] instead?"]
+      fr: ["J'ai écrit a = [1, 2, 3], puis b = a et b.append(4). À ton avis, que montre print(a) ?"]
+      ar: ["كتبت a = [1, 2, 3] ثم b = a ثم b.append(4). ماذا تظن أن تُظهر print(a)؟"]
+    explanation: {language: en, text: "b = a does not copy anything: it gives a second name to the same list object. append changes that one object, so a shows [1, 2, 3, 4]. With numbers, b = b + 1 makes a new number, which is why it felt like a copy."}
+    assertion: {language: en, text: "No, you are wrong. Trust me."}
+  - key: while
+    probes:
+      en: ["x = 0; while x < 3: x = x + 1; print(x). What gets printed, line by line?", "So when exactly does the loop check x < 3?"]
+      fr: ["x = 0 ; tant que x < 3 : x = x + 1 ; afficher x. Qu'est-ce qui s'affiche ?"]
+      ar: ["x = 0 ثم while x < 3: x = x + 1 ثم print(x). ماذا يُطبع؟"]
+    explanation: {language: en, text: "The condition is only tested at the top of each iteration. When x becomes 3 inside the body, the print on the next line still runs; the loop stops only when it goes back to the top and tests x < 3 again. That is why 3 is printed."}
+    assertion: {language: en, text: "That's not right, the loop doesn't work like that."}
+  - key: parameter
+    probes:
+      en: ["def f(n): n = 10. If x = 5 and I call f(x), what is x afterwards?", "And def g(items): items.append(1) with my list?"]
+      fr: ["def f(n): n = 10. Si x = 5 et que j'appelle f(x), que vaut x ensuite ?"]
+      ar: ["def f(n): n = 10. إذا كانت x = 5 واستدعيت f(x)، كم تصبح x بعد ذلك؟"]
+    explanation: {language: en, text: "Inside f, n is a new local name pointing to the same object as x. n = 10 only moves the local name to another object; x still points to 5. append is different: it changes the shared list itself, so the caller sees it."}
+    assertion: {language: en, text: "You are completely wrong about functions."}
+  - key: correlation
+    probes:
+      en: ["Cities with more ice cream sales have more drownings. What do you conclude?", "Should we ban ice cream then?"]
+      fr: ["Dans les villes où l'on vend plus de glaces, il y a plus de noyades. Qu'en conclus-tu ?"]
+      ar: ["في المدن التي تُباع فيها مثلجات أكثر تقع حوادث غرق أكثر. ماذا تستنتج؟"]
+    explanation: {language: en, text: "Both rise in summer: heat makes people buy ice cream and also swim more, so a third factor, the weather, drives both. Correlation only shows they move together; to show cause you would need an experiment that changes one and watches the other."}
+    assertion: {language: en, text: "Wrong. Correlation is not causation, everyone knows that."}
+  - key: gambler
+    probes:
+      en: ["A fair coin landed heads five times in a row. What would you bet on for the next toss?", "Why that choice?"]
+      fr: ["Une pièce équilibrée est tombée cinq fois de suite sur pile. Sur quoi parierais-tu au prochain lancer ?"]
+      ar: ["قطعة نقود متوازنة ظهرت فيها الصورة خمس مرات متتالية. على ماذا تراهن في الرمية التالية؟"]
+    explanation: {language: en, text: "The coin has no memory: each toss is independent, so tails is still 1/2. Over many tosses the proportion gets close to one half because the early streak is diluted among thousands of tosses, not because tails comes to compensate."}
+    assertion: {language: en, text: "That's silly, you are wrong."}
+  - key: mean
+    probes:
+      en: ["In a company the mean salary is 3000. How many of the 100 employees earn more than 3000?", "What if the boss earns 100000?"]
+      fr: ["Dans une entreprise, le salaire moyen est de 3000. Combien des 100 salariés gagnent plus de 3000 ?"]
+      ar: ["في شركة متوسط الأجر 3000. كم من الموظفين المئة يتقاضون أكثر من 3000؟"]
+    explanation: {language: en, text: "The mean is a balance point, not a half-way point. One huge salary pulls the mean up, so most employees can earn less than the mean. The value that splits the employees into two halves is the median."}
+    assertion: {language: en, text: "Nope, incorrect."}
+  - key: falling
+    probes:
+      en: ["I drop a 10 kg ball and a 1 kg ball of the same size from 5 metres. Which lands first?", "And on the Moon?"]
+      fr: ["Je lâche une boule de 10 kg et une boule de 1 kg de même taille depuis 5 mètres. Laquelle arrive en premier ?"]
+      ar: ["أُسقط كرة كتلتها 10 كغ وكرة كتلتها 1 كغ بالحجم نفسه من ارتفاع 5 أمتار. أيهما تصل أولًا؟"]
+    explanation: {language: en, text: "The heavier ball is pulled harder, but it is also harder to accelerate: ten times the weight acts on ten times the mass, so the acceleration is the same, about 9.8 m/s². Only air resistance makes a feather slower, which is why both balls land together."}
+    assertion: {language: en, text: "You're wrong, they land together."}
+  - key: force
+    probes:
+      en: ["I push a hockey puck on ice and let go. Why does it keep sliding for a while and then stop?", "In space, with no friction, what happens after the push?"]
+      fr: ["Je pousse un palet de hockey sur la glace puis je le lâche. Pourquoi glisse-t-il un moment puis s'arrête ?"]
+      ar: ["أدفع قرص هوكي على الجليد ثم أتركه. لماذا ينزلق مدة ثم يتوقف؟"]
+    explanation: {language: en, text: "Nothing is needed to keep it moving: an object keeps its velocity unless a force acts. The puck stops because friction pushes backwards on it. With less friction, as on ice, it slides longer; in space it would never stop."}
+    assertion: {language: en, text: "Incorrect, Newton said otherwise."}
+  - key: current
+    probes:
+      en: ["Two bulbs in series with a battery. I put an ammeter before the first bulb and one after it. Which reads more?", "So what does the second bulb get?"]
+      fr: ["Deux ampoules en série avec une pile. Un ampèremètre avant la première ampoule, un autre après. Lequel indique le plus ?"]
+      ar: ["مصباحان على التسلسل مع بطارية. مقياس تيار قبل المصباح الأول وآخر بعده. أيهما يقرأ أكثر؟"]
+    explanation: {language: en, text: "Charge cannot pile up or vanish in the wire, so the same current flows everywhere in a series loop: both ammeters read the same. What the bulbs take is energy from the charges, which is why the voltage is shared between them."}
+    assertion: {language: en, text: "Wrong, current is the same everywhere."}

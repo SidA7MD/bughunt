@@ -1,6 +1,23 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ApiError } from './fetcher';
-import { getAppConfig, getGetAppConfigQueryKey, getGetMeQueryKey, getMe } from './generated/bug-hunt';
+import {
+  getAppConfig,
+  getGetAppConfigQueryKey,
+  getGetHuntQueryKey,
+  getGetMeQueryKey,
+  getHunt,
+  getListMyHuntsQueryKey,
+  getListSubjectsQueryKey,
+  getListTopicsQueryKey,
+  getListTurnsQueryKey,
+  getMe,
+  listMyHunts,
+  listSubjects,
+  listTopics,
+  listTurns,
+  type QHuntScopeParameter,
+  type Turn,
+} from './generated/bug-hunt';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -28,3 +45,55 @@ export const meQuery = queryOptions({
   queryFn: async ({ signal }) => successOf(await getMe({ signal }), 200),
   staleTime: 0,
 });
+
+/** `['subjects']`, five minutes fresh (frontend guide section 8.3). */
+export const subjectsQuery = queryOptions({
+  queryKey: getListSubjectsQueryKey(),
+  queryFn: async ({ signal }) => successOf(await listSubjects({ signal }), 200),
+  staleTime: FIVE_MINUTES,
+});
+
+/** `['topics', subjectId]`, five minutes fresh. */
+export const topicsQuery = (subjectId: string) =>
+  queryOptions({
+    queryKey: getListTopicsQueryKey(subjectId),
+    queryFn: async ({ signal }) => successOf(await listTopics(subjectId, { signal }), 200),
+    staleTime: FIVE_MINUTES,
+  });
+
+/** `['hunt', id]`: always fresh, replaced from responses and signals, never edited optimistically. */
+export const huntQuery = (huntId: string) =>
+  queryOptions({
+    queryKey: getGetHuntQueryKey(huntId),
+    queryFn: async ({ signal }) => successOf(await getHunt(huntId, { signal }), 200),
+    staleTime: 0,
+  });
+
+/** `['turns', huntId]`: the whole conversation, oldest first, read page by page (a hunt has at most ~100 turns). */
+export const turnsQuery = (huntId: string) =>
+  queryOptions({
+    queryKey: getListTurnsQueryKey(huntId),
+    queryFn: async ({ signal }): Promise<Turn[]> => {
+      const turns: Turn[] = [];
+      let cursor: string | undefined;
+      do {
+        const page = successOf(
+          await listTurns(huntId, cursor === undefined ? { limit: 50 } : { limit: 50, cursor }, { signal }),
+          200,
+        );
+        turns.push(...page.items);
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor !== undefined);
+      return turns;
+    },
+    staleTime: 0,
+  });
+
+/** `['hunts', scope]`: the first page of the learner's hunts, most recent activity first. */
+export const huntsQuery = (scope?: QHuntScopeParameter) =>
+  queryOptions({
+    queryKey: getListMyHuntsQueryKey(scope === undefined ? {} : { scope }),
+    queryFn: async ({ signal }) =>
+      successOf(await listMyHunts(scope === undefined ? { limit: 50 } : { scope, limit: 50 }, { signal }), 200),
+    staleTime: 0,
+  });

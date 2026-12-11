@@ -25,6 +25,8 @@
         <spring-modulith.version>2.1.3</spring-modulith.version>
         <nimbus-jose-jwt.version>10.10</nimbus-jose-jwt.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Live evaluations call the real AI provider: never in the normal build (evals/README.md). -->
+        <excludedGroups>live-evals</excludedGroups>
     </properties>
 
     <dependencyManagement>
@@ -103,6 +105,16 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Prompts are code, versioned at the repository root (AGENTS.md section 4), packaged under prompts/. -->
+            <resource>
+                <directory>${project.basedir}/../prompts</directory>
+                <targetPath>prompts</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

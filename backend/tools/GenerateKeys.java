@@ -30,6 +30,7 @@ public class GenerateKeys {
         System.out.println("BUGHUNT_AUTH_EMAIL_ENCRYPTION_KEY=" + randomKey());
         System.out.println("BUGHUNT_AUTH_EMAIL_HMAC_KEY=" + randomKey());
         System.out.println("BUGHUNT_AUTH_GRACE_ENCRYPTION_KEY=" + randomKey());
+        System.out.println("BUGHUNT_PLATFORM_CURSOR_KEY=" + randomKey());
     }
 
     /** A P-256 coordinate or scalar: 32 bytes, big endian, base64url without padding (RFC 7518 section 6.2.1). */
