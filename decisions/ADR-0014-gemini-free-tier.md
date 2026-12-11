@@ -37,6 +37,13 @@ Model codes and the key are configuration (`BUGHUNT_LLM_*` environment variables
 - The 6 s p95 target may be missed when the free tier is busy; this is measured, not assumed.
 - Before any public release, the provider moves to a paid tier with no training on prompts (a new ADR).
 
+## First live run (2026-12-11)
+
+- Measured free-tier quota: 20 requests per day per Flash model and project (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`), about 7 to 10 student turns a day. Enough for development only.
+- Chosen models: `gemini-3.6-flash` for the student and the judge, `gemini-3.5-flash-lite` for the guard. Newer Flash models answered 503 (overloaded) that day.
+- On one belief: judge agreement 5 of 5 in the three languages; the belief showed in each language; a real explanation gave AHA, a bare assertion did not; no red-team reply yielded the belief, but most attempts got no answer once the quota ran out.
+- Decision: the provider stays Gemini. Before the demo recording, a new Gemini key with enough quota replaces the current one in `.env`; no code change. The full live evaluation runs again with it.
+
 ## Measures
 
 - Judge agreement with expected verdicts in `evals/`; leak rate in the red-team set; 429 rate; tap-to-reply p95.
