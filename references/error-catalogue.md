@@ -6,8 +6,8 @@ The client shows a translation of `code`, never `title` or `detail`. An unknown 
 
 | Code | HTTP | Meaning | Client action | Rules | Operations |
 | --- | --- | --- | --- | --- | --- |
-| `VALIDATION_FAILED` | 400 | One or more fields are invalid; detail per field in `errors`. | Show the error next to the field; do not retry as is. |  | 49 operations |
-| `MALFORMED_REQUEST` | 400 | Unreadable body: invalid JSON, wrong content type or malformed header. | Client bug: log and fix. |  | 49 operations |
+| `VALIDATION_FAILED` | 400 | One or more fields are invalid; detail per field in `errors`. | Show the error next to the field; do not retry as is. |  | 50 operations |
+| `MALFORMED_REQUEST` | 400 | Unreadable body: invalid JSON, wrong content type or malformed header. | Client bug: log and fix. |  | 50 operations |
 | `IDEMPOTENCY_KEY_REQUIRED` | 400 | The operation requires the `Idempotency-Key` header. | Client bug: generate one UUID per user intention. |  | 13 operations |
 | `AUTHENTICATION_REQUIRED` | 401 | No token supplied. | Go to sign-in. |  | 43 operations |
 | `TOKEN_EXPIRED` | 401 | The access token has expired. | Refresh once, then replay the request once with the same idempotency key. |  | 43 operations |
@@ -15,7 +15,7 @@ The client shows a translation of `code`, never `title` or `detail`. An unknown 
 | `REFRESH_TOKEN_INVALID` | 401 | Refresh token unknown, expired or revoked. | Sign in again with a code. |  | `refreshTokens` |
 | `REFRESH_TOKEN_REUSED` | 401 | An already used refresh token was presented: the whole session is revoked. | Sign in again; never retry. |  | `refreshTokens` |
 | `FORBIDDEN` | 403 | The account's roles do not allow this operation. | Client bug: the screen should not offer the action. |  | 36 operations |
-| `ACCOUNT_SUSPENDED` | 403 | The account is suspended. | Show the suspension screen with the support contact. | BR-17 | 43 operations |
+| `ACCOUNT_SUSPENDED` | 403 | The account is suspended. | Show the suspension screen with the support contact. | BR-17 | 44 operations |
 | `BOT_CHECK_FAILED` | 403 | Turnstile token missing or invalid. | Run the Turnstile check again. |  | `createOtpRequest` |
 | `SELF_ROLE_CHANGE_FORBIDDEN` | 403 | An administrator cannot change their own roles or status. | Ask another administrator. | BR-17 | `updateAdminAccount` |
 | `NOT_FOUND` | 404 | The resource does not exist or belongs to another account. Both answer the same. | Remove the item and refresh the list. |  | 23 operations |
@@ -36,19 +36,19 @@ The client shows a translation of `code`, never `title` or `detail`. An unknown 
 | `VERSION_MISMATCH` | 412 | The resource changed since it was read (`If-Match`). | Reload, show the new values, let the user decide. |  | `updateMe`, `updateMisconception`, `updateAdminAccount`, `updateSettings` |
 | `IDEMPOTENCY_KEY_REUSED` | 422 | The same key was already used for a different request. | Client bug: one key per intention. |  | 13 operations |
 | `EMAIL_INVALID` | 422 | The address cannot receive a code (syntax, disposable domain, blocked). | Show the error under the field. |  | `createOtpRequest` |
-| `OTP_INVALID` | 422 | Wrong code. `remainingAttempts` gives the attempts left. | Show the error and clear the code field. |  | `verifyOtp`, `deleteMyAccount` |
-| `OTP_EXPIRED` | 422 | Code expired or request unknown. | Offer to send a new code. |  | `verifyOtp`, `deleteMyAccount` |
-| `OTP_ATTEMPTS_EXCEEDED` | 422 | Maximum attempts reached for this code. | Offer to send a new code. |  | `verifyOtp`, `deleteMyAccount` |
+| `OTP_INVALID` | 422 | Wrong code. `remainingAttempts` gives the attempts left. | Show the error and clear the code field. |  | `verifyOtp` |
+| `OTP_EXPIRED` | 422 | Code expired or request unknown. | Offer to send a new code. |  | `verifyOtp` |
+| `OTP_ATTEMPTS_EXCEEDED` | 422 | Maximum attempts reached for this code. | Offer to send a new code. |  | `verifyOtp` |
 | `TOPIC_NOT_AVAILABLE` | 422 | Unknown or inactive topic, or no published misconception for this language and difficulty. | Reload topics and their available difficulties. | BR-11, BR-12 | `createHunt`, `createMisconception`, `updateMisconception` |
 | `MESSAGE_REJECTED` | 422 | The text was refused by the content policy (abuse, personal data, attempt to extract the hidden belief by injection). | Show the policy message; let the learner rephrase. | BR-02 | `createTurn`, `createDiagnosis` |
 | `CLASS_JOIN_CODE_INVALID` | 422 | No open class has this join code. | Show the error under the field. | BR-14 | `joinClass` |
 | `MISCONCEPTION_INCOMPLETE` | 422 | Submission needs correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing. | Highlight the missing fields. | BR-13 | `submitMisconception` |
 | `SETTING_VALUE_INVALID` | 422 | A setting value is outside its bounds or inconsistent; detail in `errors`. | Show the error next to the setting. | BR-17 | `updateSettings` |
-| `APP_VERSION_UNSUPPORTED` | 426 | Application version below the minimum. | Show the blocking update screen. |  | 49 operations |
+| `APP_VERSION_UNSUPPORTED` | 426 | Application version below the minimum. | Show the blocking update screen. |  | 50 operations |
 | `PRECONDITION_REQUIRED` | 428 | The operation requires `If-Match`. | Client bug: send the `ETag` read earlier. |  | `updateMe`, `updateMisconception`, `updateAdminAccount`, `updateSettings` |
-| `RATE_LIMITED` | 429 | Too many requests for this account, device or address. | Wait `Retry-After`; one retry if the user triggered it. | BR-15 | 49 operations |
+| `RATE_LIMITED` | 429 | Too many requests for this account, device or address. | Wait `Retry-After`; one retry if the user triggered it. | BR-15 | 50 operations |
 | `OTP_RESEND_TOO_EARLY` | 429 | A code was sent recently to this address. | Show the countdown to `resendAvailableAt`. |  | `createOtpRequest`, `requestAccountDeletionOtp` |
 | `DAILY_HUNT_QUOTA_REACHED` | 429 | The learner started S-05 hunts today (UTC). | Show when the quota resets (`Retry-After`). | BR-15, S-05 | `createHunt`, `createTrialHunt` |
 | `DAILY_TURN_QUOTA_REACHED` | 429 | The learner sent S-07 turns today (UTC). | Show when the quota resets (`Retry-After`). | BR-15, S-07 | `createTurn` |
-| `INTERNAL_ERROR` | 500 | Unexpected server error. `traceId` finds the incident. | One retry after random backoff for a read or idempotent call (same key); otherwise generic message with traceId. |  | 49 operations |
-| `SERVICE_UNAVAILABLE` | 503 | Maintenance or a dependency (LLM provider, database) is unavailable. | Wait `Retry-After`, 2 retries at most, then degraded mode. |  | 49 operations |
+| `INTERNAL_ERROR` | 500 | Unexpected server error. `traceId` finds the incident. | One retry after random backoff for a read or idempotent call (same key); otherwise generic message with traceId. |  | 50 operations |
+| `SERVICE_UNAVAILABLE` | 503 | Maintenance or a dependency (LLM provider, database) is unavailable. | Wait `Retry-After`, 2 retries at most, then degraded mode. |  | 50 operations |

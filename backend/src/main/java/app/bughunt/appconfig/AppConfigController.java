@@ -2,6 +2,8 @@ package app.bughunt.appconfig;
 
 import app.bughunt.admin.GameSettings;
 import app.bughunt.admin.Settings;
+import app.bughunt.identity.Access;
+import app.bughunt.identity.Audience;
 import app.bughunt.platform.PublicCache;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -24,6 +26,7 @@ class AppConfigController {
     }
 
     @GetMapping("/v1/app/config")
+    @Access(Audience.PUBLIC)
     ResponseEntity<byte[]> getAppConfig(HttpServletRequest request) {
         GameSettings current = settings.current();
         AppConfig config = new AppConfig(

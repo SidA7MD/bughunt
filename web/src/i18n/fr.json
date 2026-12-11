@@ -17,7 +17,8 @@
     "hints": "{count, plural, =0 {Aucun indice} one {# indice, avec une pénalité} other {# indices, chacun avec une pénalité}}",
     "dailyHunts": "{count, plural, one {# partie par jour} other {# parties par jour}}",
     "activeHunts": "{count, plural, one {# partie en cours à la fois} other {Jusqu'à # parties en cours à la fois}}",
-    "messageLength": "Messages de {max, number} caractères au plus"
+    "messageLength": "Messages de {max, number} caractères au plus",
+    "greeting": "Bonjour, {name}"
   },
   "state": {
     "loading": "Chargement…",
@@ -25,7 +26,8 @@
     "retry": "Réessayer",
     "traceId": "Référence : {traceId}",
     "copy": "Copier",
-    "copied": "Copié"
+    "copied": "Copié",
+    "offlineShort": "Hors ligne"
   },
   "update": {
     "title": "Une nouvelle version est prête",
@@ -33,12 +35,52 @@
     "action": "Recharger"
   },
   "errors": {
+    "ACCOUNT_SUSPENDED": "Ce compte est suspendu.",
     "APP_VERSION_UNSUPPORTED": "Cette version est trop ancienne. Rechargez pour la mettre à jour.",
+    "AUTHENTICATION_REQUIRED": "Connectez-vous pour continuer.",
+    "FORBIDDEN": "Votre compte ne permet pas cette action.",
+    "IDEMPOTENCY_KEY_REQUIRED": "L'application a envoyé une requête incomplète.",
+    "IDEMPOTENCY_KEY_REUSED": "L'application a envoyé une requête incomplète.",
+    "IDEMPOTENCY_REQUEST_IN_PROGRESS": "Traitement en cours. Réessayez dans un instant.",
     "INTERNAL_ERROR": "Un problème est survenu de notre côté.",
     "MALFORMED_REQUEST": "L'application a envoyé une requête que le serveur n'a pas pu lire.",
     "NOT_FOUND": "Cette page n'existe pas ou n'est plus disponible.",
+    "PRECONDITION_REQUIRED": "L'application a envoyé une requête incomplète.",
     "RATE_LIMITED": "Trop de requêtes. Patientez un instant, puis réessayez.",
+    "REFRESH_TOKEN_INVALID": "Votre session est terminée. Reconnectez-vous.",
+    "REFRESH_TOKEN_REUSED": "Votre session est terminée. Reconnectez-vous.",
     "SERVICE_UNAVAILABLE": "Le service est indisponible pour le moment. Réessayez dans une minute.",
-    "VALIDATION_FAILED": "Certaines informations ne sont pas valides."
+    "TOKEN_EXPIRED": "Votre session est terminée. Reconnectez-vous.",
+    "TOKEN_INVALID": "Votre session est terminée. Reconnectez-vous.",
+    "VALIDATION_FAILED": "Certaines informations ne sont pas valides.",
+    "VERSION_MISMATCH": "Ceci a changé ailleurs. Voici l'état actuel."
+  },
+  "nav": {
+    "label": "Principal",
+    "settings": "Paramètres"
+  },
+  "signIn": {
+    "title": "Connexion",
+    "lead": "Saisissez votre adresse e-mail pour retrouver vos parties et votre bilan.",
+    "email": "Adresse e-mail",
+    "submit": "Continuer",
+    "invalidEmail": "Saisissez une adresse e-mail valide."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "displayName": "Nom affiché",
+    "save": "Enregistrer",
+    "changedElsewhere": "Ceci a changé ailleurs. Voici l'état actuel.",
+    "signOut": "Se déconnecter",
+    "deleteTitle": "Supprimer mon compte",
+    "deleteBody": "Votre profil, vos parties et vos résultats sont supprimés définitivement.",
+    "delete": "Supprimer mon compte",
+    "deleteConfirm": "Supprimer votre compte et toutes vos données ?",
+    "deleteNow": "Supprimer",
+    "keepAccount": "Garder mon compte"
+  },
+  "suspended": {
+    "title": "Votre compte est suspendu",
+    "body": "Écrivez au support pour en savoir plus."
   }
 }

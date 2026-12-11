@@ -1,5 +1,7 @@
 package app.bughunt.catalog.internal;
 
+import app.bughunt.identity.Access;
+import app.bughunt.identity.Audience;
 import app.bughunt.platform.ApiException;
 import app.bughunt.platform.ErrorCode;
 import app.bughunt.platform.PublicCache;
@@ -24,12 +26,14 @@ class CatalogController {
     }
 
     @GetMapping("/v1/subjects")
+    @Access(Audience.PUBLIC)
     ResponseEntity<byte[]> listSubjects(HttpServletRequest request) {
         return cache.respond(request, new Items<>(queries.activeSubjects()));
     }
 
     /** An unknown or inactive subject answers 404, the same as any missing resource. */
     @GetMapping("/v1/subjects/{subjectId}/topics")
+    @Access(Audience.PUBLIC)
     ResponseEntity<byte[]> listTopics(@PathVariable UUID subjectId, HttpServletRequest request) {
         if (!queries.isActiveSubject(subjectId)) {
             throw ApiException.of(ErrorCode.NOT_FOUND);

@@ -1,5 +1,6 @@
 import { APP_VERSION } from '../lib/appVersion';
 import { currentLanguage } from '../i18n/language';
+import { refreshOnce, session } from './session';
 
 /**
  * An API refusal. Screens read `code` only and translate it; `title` and `detail` are never kept
@@ -21,16 +22,28 @@ export class ApiError extends Error {
   }
 }
 
-type UpdateListener = () => void;
-const updateListeners = new Set<UpdateListener>();
+type Listener = () => void;
+const updateListeners = new Set<Listener>();
+const suspendedListeners = new Set<Listener>();
 
-/** Called on 426 APP_VERSION_UNSUPPORTED, so the application shows its update screen. */
-export const onUpdateRequired = (listener: UpdateListener): (() => void) => {
-  updateListeners.add(listener);
+const subscribe = (listeners: Set<Listener>, listener: Listener): (() => void) => {
+  listeners.add(listener);
   return () => {
-    updateListeners.delete(listener);
+    listeners.delete(listener);
   };
 };
+
+const emit = (listeners: Set<Listener>): void => {
+  listeners.forEach((listener) => {
+    listener();
+  });
+};
+
+/** 426 APP_VERSION_UNSUPPORTED from any request: the application shows its update screen. */
+export const onUpdateRequired = (listener: Listener): (() => void) => subscribe(updateListeners, listener);
+
+/** 403 ACCOUNT_SUSPENDED: the application shows the suspension screen. */
+export const onSuspended = (listener: Listener): (() => void) => subscribe(suspendedListeners, listener);
 
 /** Headers every request carries (frontend guide section 8.1, step 1). */
 export const requestHeaders = (): Record<string, string> => ({
@@ -55,22 +68,52 @@ const readProblem = async (response: Response): Promise<ApiError> => {
   return new ApiError(response.status, 'INTERNAL_ERROR', undefined, retryAfter);
 };
 
-/** Fetch used by the generated client: same origin, contract headers, errors as `ApiError`. */
-export const apiFetch = async <T>(url: string, init?: RequestInit): Promise<T> => {
+/** Sends with the current access token: a replay after a refresh carries the new one and the same other headers. */
+const send = (url: string, init: RequestInit | undefined): Promise<Response> => {
   const headers = new Headers(init?.headers);
   for (const [name, value] of Object.entries(requestHeaders())) {
     headers.set(name, value);
   }
-  const response = await fetch(url, { ...init, headers, credentials: 'same-origin' });
+  const accessToken = session.accessToken();
+  if (accessToken !== undefined) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
+  }
+  return fetch(url, { ...init, headers, credentials: 'same-origin' });
+};
+
+/**
+ * Fetch used by the generated client: same origin, contract headers, errors as `ApiError`.
+ *
+ * Interceptor order of the frontend guide section 8.1: after a page load, the stored refresh token first gets an
+ * access token; on 401 TOKEN_EXPIRED, one shared refresh then one replay with the same Idempotency-Key; any other 401
+ * ends the session; 426 and 403 ACCOUNT_SUSPENDED are announced to the application.
+ */
+export const apiFetch = async <T>(url: string, init?: RequestInit): Promise<T> => {
+  if (session.accessToken() === undefined && session.refreshToken() !== undefined) {
+    if ((await refreshOnce(requestHeaders())) === 'ended') {
+      session.clear();
+    }
+  }
+  let response = await send(url, init);
+  if (response.status === 401) {
+    const error = await readProblem(response.clone());
+    if (error.code === 'TOKEN_EXPIRED' && (await refreshOnce(requestHeaders())) === 'refreshed') {
+      response = await send(url, init);
+    } else {
+      session.clear();
+    }
+  }
   if (!response.ok) {
     const error = await readProblem(response);
-    if (error.code === 'APP_VERSION_UNSUPPORTED') {
-      updateListeners.forEach((listener) => {
-        listener();
-      });
+    if (error.status === 401) {
+      session.clear();
+    } else if (error.code === 'APP_VERSION_UNSUPPORTED') {
+      emit(updateListeners);
+    } else if (error.code === 'ACCOUNT_SUSPENDED') {
+      emit(suspendedListeners);
     }
     throw error;
   }
-  const data: unknown = response.status === 204 ? undefined : await response.json();
+  const data: unknown = response.status === 204 || response.status === 304 ? undefined : await response.json();
   return { data, status: response.status, headers: response.headers } as T;
 };

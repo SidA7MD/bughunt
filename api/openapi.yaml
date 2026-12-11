@@ -3,7 +3,7 @@
 openapi: 3.1.0
 info:
   title: Bug Hunt API
-  version: 1.0.0
+  version: 1.1.0
   summary: API of Bug Hunt, where the learner teaches an AI student that holds a hidden misconception.
   description: 'Contract of the Bug Hunt API. This file is the source of truth: server code, generated clients and contract tests derive
     from it. Reading rules (conventions, errors, idempotency, AI engine, realtime, security) are in `docs/`.
@@ -44,7 +44,7 @@ tags:
 - name: App
   description: Public configuration and catalogue of subjects and topics.
 - name: Identity
-  description: Sign-in by e-mail code, tokens, account, deletion.
+  description: Sign-in by e-mail address (ADR 0013), tokens, account, deletion.
 - name: Hunts
   description: 'The game: hunts, teaching turns, diagnoses, hints, debrief.'
 - name: Reports
@@ -340,13 +340,101 @@ paths:
       - RATE_LIMITED
       - SERVICE_UNAVAILABLE
       - VALIDATION_FAILED
+  /v1/auth/sign-ins:
+    post:
+      operationId: signIn
+      tags:
+      - Identity
+      summary: Sign in with an e-mail address
+      description: Opens a session for the address at once, without a code (ADR 0013). The first sign-in with an address creates the
+        account with the single role LEARNER. One session per installation; beyond five active sessions the oldest is revoked. A suspended
+        account is refused.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/AppPlatform'
+      - $ref: '#/components/parameters/AppVersion'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/RequestIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignIn'
+            example:
+              email: learner@example.com
+              device:
+                installationId: 0194b1c2-e8f1-741c-8b0f-8f900a1b2c01
+                platform: WEB
+                appVersion: 1.0.2
+      responses:
+        '200':
+          description: Success.
+          headers:
+            RateLimit-Policy:
+              $ref: '#/components/headers/RateLimitPolicy'
+            RateLimit:
+              $ref: '#/components/headers/RateLimit'
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokens'
+              example:
+                accessToken: eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiIwMTk0YjFjMiJ9.c2lnbmF0dXJl
+                accessTokenExpiresAt: '2026-12-09T13:45:00Z'
+                refreshToken: r9Qm1pZt7Vx2Lk8Nf3Hs6Dw0Jc5Ba4Ey1Gu9Io7Pa2S
+                refreshTokenExpiresAt: '2027-03-09T13:30:00Z'
+                account:
+                  id: 0194b1c2-0a11-7c3e-8f01-a1b2c3d4e501
+                  roles:
+                  - LEARNER
+                  status: ACTIVE
+                  displayName: null
+                  language: fr
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: 'Invalid request. Codes: `MALFORMED_REQUEST`, `VALIDATION_FAILED`.'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+          description: 'Operation forbidden for this caller. Codes: `ACCOUNT_SUSPENDED`.'
+        '426':
+          $ref: '#/components/responses/UpgradeRequired'
+          description: 'Application too old. Deliberate deviation from RFC 9110: no `Upgrade` header, the upgrade asked is the application''s,
+            not the protocol''s. Codes: `APP_VERSION_UNSUPPORTED`.'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+          description: 'Rate limit or quota reached. Codes: `RATE_LIMITED`.'
+        '500':
+          $ref: '#/components/responses/InternalError'
+          description: 'Internal error. Codes: `INTERNAL_ERROR`.'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+          description: 'Service temporarily unavailable. Codes: `SERVICE_UNAVAILABLE`.'
+      x-roles:
+      - PUBLIC
+      x-phase: 2
+      x-requirements:
+      - BR-18
+      x-error-codes:
+      - ACCOUNT_SUSPENDED
+      - APP_VERSION_UNSUPPORTED
+      - INTERNAL_ERROR
+      - MALFORMED_REQUEST
+      - RATE_LIMITED
+      - SERVICE_UNAVAILABLE
+      - VALIDATION_FAILED
   /v1/auth/otp-requests:
     post:
       operationId: createOtpRequest
+      deprecated: true
       tags:
       - Identity
       summary: Send a sign-in code by e-mail
-      description: Sends a 6-digit code valid 10 minutes. Same response whether or not the address has an account. The jury demo address
+      description: Deprecated by ADR 0013, never implemented; use `signIn`. Sends a 6-digit code valid 10 minutes. Same response whether or not the address has an account. The jury demo address
         answers with a fixed code only while the `judgeDemo` feature flag is on.
       security: []
       parameters:
@@ -423,10 +511,11 @@ paths:
   /v1/auth/otp-verifications:
     post:
       operationId: verifyOtp
+      deprecated: true
       tags:
       - Identity
       summary: Verify the code and open a session
-      description: Creates the account on first sign-in (role LEARNER). Five attempts per code.
+      description: Deprecated by ADR 0013, never implemented; use `signIn`. Creates the account on first sign-in (role LEARNER). Five attempts per code.
       security: []
       parameters:
       - $ref: '#/components/parameters/AppPlatform'
@@ -853,10 +942,11 @@ paths:
   /v1/me/account-deletion/otp-requests:
     post:
       operationId: requestAccountDeletionOtp
+      deprecated: true
       tags:
       - Identity
       summary: Send a deletion confirmation code
-      description: Sends a code to the account's address.
+      description: Deprecated by ADR 0013, never implemented; `deleteMyAccount` needs no code. Sends a code to the account's address.
       security:
       - bearerAuth: []
       parameters:
@@ -929,8 +1019,9 @@ paths:
       tags:
       - Identity
       summary: Delete my account
-      description: Checks the code, revokes every session, deletes the profile, turns and diagnoses, removes the learner from classes.
-        Aggregates already counted in class reports stay, without any link to the person.
+      description: Revokes every session, deletes the profile, turns and diagnoses, removes the learner from classes. No code is needed
+        (ADR 0013); the body is optional and its code fields are ignored. Aggregates already counted in class reports stay, without any
+        link to the person.
       security:
       - bearerAuth: []
       parameters:
@@ -940,14 +1031,12 @@ paths:
       - $ref: '#/components/parameters/AcceptLanguage'
       - $ref: '#/components/parameters/RequestIdHeader'
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/AccountDeletion'
-            example:
-              otpRequestId: 0194b1c2-b5c1-71e9-9e0c-5c6d7e8f9001
-              code: '482913'
+            example: {}
       responses:
         '204':
           description: Success, no content.
@@ -976,8 +1065,7 @@ paths:
           description: 'Conflict with the current state. Codes: `IDEMPOTENCY_REQUEST_IN_PROGRESS`.'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
-          description: 'Well-formed request refused by a business rule. Codes: `IDEMPOTENCY_KEY_REUSED`, `OTP_ATTEMPTS_EXCEEDED`, `OTP_EXPIRED`,
-            `OTP_INVALID`.'
+          description: 'Well-formed request refused by a business rule. Codes: `IDEMPOTENCY_KEY_REUSED`.'
         '426':
           $ref: '#/components/responses/UpgradeRequired'
           description: 'Application too old. Deliberate deviation from RFC 9110: no `Upgrade` header, the upgrade asked is the application''s,
@@ -1005,9 +1093,6 @@ paths:
       - IDEMPOTENCY_REQUEST_IN_PROGRESS
       - INTERNAL_ERROR
       - MALFORMED_REQUEST
-      - OTP_ATTEMPTS_EXCEEDED
-      - OTP_EXPIRED
-      - OTP_INVALID
       - RATE_LIMITED
       - SERVICE_UNAVAILABLE
       - TOKEN_EXPIRED
@@ -6143,6 +6228,20 @@ components:
           maxLength: 36
         names:
           $ref: '#/components/schemas/LocalizedText'
+    SignIn:
+      type: object
+      description: Sign in with an e-mail address, without a code (ADR 0013).
+      additionalProperties: false
+      required:
+      - email
+      - device
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        device:
+          $ref: '#/components/schemas/DeviceRegistration'
     OtpRequestCreate:
       type: object
       description: Request a one-time sign-in code by e-mail.
@@ -6384,20 +6483,19 @@ components:
           $ref: '#/components/schemas/Language'
     AccountDeletion:
       type: object
-      description: Confirm the deletion with the code sent by requestAccountDeletionOtp.
+      description: Optional body of deleteMyAccount. Its fields are deprecated by ADR 0013 and ignored.
       additionalProperties: false
-      required:
-      - otpRequestId
-      - code
       properties:
         otpRequestId:
           type: string
           format: uuid
           maxLength: 36
+          deprecated: true
         code:
           type: string
           maxLength: 6
           pattern: ^[0-9]{6}$
+          deprecated: true
     StudentPersona:
       type: object
       description: The AI classmate. Carries nothing about the hidden belief.

@@ -1,6 +1,10 @@
 spring:
   application:
     name: bughunt
+  threads:
+    # SSE streams and requests waiting on PostgreSQL never pin an OS thread (system design section 9.3).
+    virtual:
+      enabled: true
   jackson:
     deserialization:
       # docs/01-conventions.md section 5: an unknown request field is refused (400 VALIDATION_FAILED, NOT_ALLOWED).
@@ -18,10 +22,14 @@ server:
 bughunt:
   database:
     # One schema per module, one migration sequence each (docs/08-data-model.md).
-    schemas: platform, admin, catalog
+    schemas: platform, admin, catalog, identity, realtime, reporting
   rate-limits:
     # Phase 1 operations are public: counted per client address. Server configuration, not a setting S-xx.
     address:
+      quota: 120
+      window-seconds: 60
+    # Authenticated calls: per account (docs/01-conventions.md section 10).
+    account:
       quota: 120
       window-seconds: 60
     # Header holding the client address when the edge sets it (CF-Connecting-IP behind the tunnel). Empty: socket.
@@ -44,6 +52,22 @@ bughunt:
     max-message-length: 2000
     max-diagnosis-length: 500
     supported-languages: ar, fr, en
+  auth:
+    # docs/02-authentication-and-sessions.md. Issuer domain to confirm (README, open points).
+    issuer: https://api.bughunt.app
+    audience: bughunt-api
+    access-token-lifetime: PT15M
+    refresh-token-lifetime: P90D
+    refresh-grace: PT30S
+    max-active-sessions: 5
+    # Secrets from the environment only; generate them with: java backend/tools/GenerateKeys.java
+    signing-jwk: ${BUGHUNT_AUTH_SIGNING_JWK:}
+    email-encryption-key: ${BUGHUNT_AUTH_EMAIL_ENCRYPTION_KEY:}
+    email-hmac-key: ${BUGHUNT_AUTH_EMAIL_HMAC_KEY:}
+    grace-encryption-key: ${BUGHUNT_AUTH_GRACE_ENCRYPTION_KEY:}
+  realtime:
+    # Cloudflare closes idle connections after 100 seconds (docs/06-realtime.md section 4).
+    keepalive: PT20S
   problems:
     # Base of Problem.type, followed by the code in kebab case. Domain to confirm (README, open points).
     type-base-uri: https://api.bughunt.app/problems/

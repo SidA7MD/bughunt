@@ -5,24 +5,15 @@ import { Button } from './Button';
 
 type Props = { error: unknown; offline: boolean; onRetry: () => void };
 
-const KNOWN = new Set([
-  'APP_VERSION_UNSUPPORTED',
-  'INTERNAL_ERROR',
-  'MALFORMED_REQUEST',
-  'NOT_FOUND',
-  'RATE_LIMITED',
-  'SERVICE_UNAVAILABLE',
-  'VALIDATION_FAILED',
-]);
-
 /**
  * A failed screen: the translated code, never the server's text; the trace id for support on unexpected errors.
  * Errors are ink with an icon, never red alone (frontend guide sections 2.2 and 10).
  */
 export const ErrorPanel = ({ error, offline, onRetry }: Props) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [copied, setCopied] = useState(false);
-  const code = error instanceof ApiError && KNOWN.has(error.code) ? error.code : 'INTERNAL_ERROR';
+  // Every code a screen can meet has a translation; an unknown one gets the generic message (docs/03-errors.md).
+  const code = error instanceof ApiError && i18n.exists(`errors.${error.code}`) ? error.code : 'INTERNAL_ERROR';
   const traceId = error instanceof ApiError ? error.traceId : undefined;
 
   const copy = async () => {

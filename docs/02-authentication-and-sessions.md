@@ -1,31 +1,29 @@
 # Authentication and sessions
 
-One mechanism for every client (web, Android, iOS): a one-time code by e-mail, then a short access token and a rotating refresh token. The administration host adds Cloudflare Access on top.
+One mechanism for every client (web, Android, iOS): sign-in with an e-mail address, then a short access token and a rotating refresh token. The administration host adds Cloudflare Access on top.
 
-## 1. Sign-in by e-mail code
+## 1. Sign-in by e-mail address
+
+Bug Hunt is not published as a product, so sign-in proves nothing about the address (ADR 0013): the former e-mail code flow is deprecated and never implemented.
 
 ```mermaid
 sequenceDiagram
   participant App as Application
   participant API as API
-  participant Mail as E-mail provider
-  App->>API: POST /v1/auth/otp-requests (email, X-Turnstile-Token)
-  API->>API: Turnstile, limits, address checks
-  API->>Mail: Code (through the outbox)
-  API-->>App: 202 otpRequestId, expiresAt, resendAvailableAt
-  App->>API: POST /v1/auth/otp-verifications (otpRequestId, code, device)
-  API->>API: HMAC compare, 5 attempts, single use
+  App->>API: POST /v1/auth/sign-ins (email, device)
+  API->>API: Find or create the account, open the session
   API-->>App: 200 accessToken, refreshToken, account
 ```
 
 Server rules:
 
-- 6-digit code from a cryptographic generator, valid 10 minutes, stored as an **HMAC** with a key outside the database: a plain hash of 6 digits is found by brute force.
-- 5 attempts per code; then `OTP_ATTEMPTS_EXCEEDED` and a new code is needed.
-- The same response whether or not the address has an account: no account enumeration.
-- Turnstile is verified by the server before anything is sent.
-- First successful sign-in creates the account with the single role `LEARNER`.
-- **Jury demo account** (BR-18): a reserved address with a fixed code works only while the `judgeDemo` feature flag is on. It is switched off after judging.
+- The address is normalised (trimmed, lower case), stored encrypted (AES-256-GCM) and looked up by HMAC; it never appears in a log.
+- First sign-in creates the account with the single role `LEARNER`.
+- A suspended account is refused with `403 ACCOUNT_SUSPENDED`.
+- Rate limits per client address are the only brake on scripted sign-ins; accepted while the application is not public.
+- No e-mail is sent: there is no e-mail provider and no Turnstile check.
+
+Deprecated, never implemented: `createOtpRequest`, `verifyOtp`, `requestAccountDeletionOtp`. They stay in the contract because removing an operation breaks `/v1`. BR-18 (jury demo account) has no restriction left to apply: the jury signs in with any address.
 
 ## 2. Tokens
 
@@ -82,9 +80,8 @@ Client rules:
 
 ## 6. Account deletion (BR-16)
 
-1. `requestAccountDeletionOtp` sends a code to the account's address.
-2. `deleteMyAccount` checks the code, revokes every session and deletes the profile, hunts, turns, diagnoses, flags and memberships. Authored misconceptions that are published stay in the bank without the author link.
-3. Class aggregates already computed keep their counts, without any link to the person.
+1. `deleteMyAccount` (no code, ADR 0013) revokes every session and deletes the profile, hunts, turns, diagnoses, flags and memberships. Authored misconceptions that are published stay in the bank without the author link.
+2. Class aggregates already computed keep their counts, without any link to the person.
 
 ## 7. Administration host
 

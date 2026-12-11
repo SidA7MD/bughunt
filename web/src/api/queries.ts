@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ApiError } from './fetcher';
-import { getAppConfig, getGetAppConfigQueryKey } from './generated/bug-hunt';
+import { getAppConfig, getGetAppConfigQueryKey, getGetMeQueryKey, getMe } from './generated/bug-hunt';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -20,4 +20,11 @@ export const appConfigQuery = queryOptions({
   queryKey: getGetAppConfigQueryKey(),
   queryFn: async ({ signal }) => successOf(await getAppConfig({ signal }), 200),
   staleTime: FIVE_MINUTES,
+});
+
+/** `['me']`: always revalidated (frontend guide section 8.3); the browser sends If-None-Match from its cache. */
+export const meQuery = queryOptions({
+  queryKey: getGetMeQueryKey(),
+  queryFn: async ({ signal }) => successOf(await getMe({ signal }), 200),
+  staleTime: 0,
 });

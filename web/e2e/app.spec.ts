@@ -1,0 +1,81 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+// End to end against the Prism mock, which answers the contract's examples: the signed-in account is French
+// (signIn example), updateMe answers Arabic, getAppConfig gives 20 turns and 10 hunts a day.
+const signInTexts = {
+  ar: { dir: 'rtl', title: 'تسجيل الدخول', email: 'البريد الإلكتروني', submit: 'متابعة' },
+  fr: { dir: 'ltr', title: 'Connexion', email: 'Adresse e-mail', submit: 'Continuer' },
+  en: { dir: 'ltr', title: 'Sign in', email: 'E-mail address', submit: 'Continue' },
+} as const;
+
+const openIn = async (page: Page, language: string, path = '/') => {
+  await page.addInitScript((value) => {
+    window.localStorage.setItem('bughunt.language', value);
+  }, language);
+  await page.goto(path);
+};
+
+const expectAccessible = async (page: Page) => {
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
+  expect(result.violations).toEqual([]);
+};
+
+for (const [language, text] of Object.entries(signInTexts)) {
+  test(`shows the sign-in screen in ${language}`, async ({ page }) => {
+    await openIn(page, language);
+
+    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expect(page.locator('html')).toHaveAttribute('dir', text.dir);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(text.title);
+    await expect(page.getByLabel(text.email)).toBeVisible();
+    await expectAccessible(page);
+  });
+}
+
+test('signs in and shows getAppConfig in the account language', async ({ page }) => {
+  await openIn(page, 'en');
+  const signIn = page.waitForRequest((request) => request.url().endsWith('/v1/auth/sign-ins'));
+
+  await page.getByLabel('E-mail address').fill('learner@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  const body = (await signIn).postDataJSON() as { email: string; device: { platform: string } };
+  expect(body.email).toBe('learner@example.com');
+  expect(body.device.platform).toBe('WEB');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.getByText('20 messages pour enseigner')).toBeVisible();
+  await expect(page.getByText('10 parties par jour')).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('changes the language in settings, then signs out', async ({ page }) => {
+  await openIn(page, 'en');
+  await page.getByLabel('E-mail address').fill('learner@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('link', { name: 'Paramètres' }).click();
+
+  await expect(page.getByText('learner@example.com')).toBeVisible();
+  const update = page.waitForRequest((request) => request.method() === 'PATCH');
+  await page.getByRole('radio', { name: 'العربية' }).click();
+
+  expect((await update).headers()['if-match']).toBe('"4"');
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('الإعدادات');
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'تسجيل الخروج' }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test('sends a signed-out visitor to sign-in and back afterwards', async ({ page }) => {
+  await openIn(page, 'en', '/settings');
+
+  await expect(page).toHaveURL(/\/sign-in\?redirect=/);
+  await page.getByLabel('E-mail address').fill('learner@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await expect(page).toHaveURL(/\/settings$/);
+});

@@ -5,7 +5,9 @@
 [extend]
 useDefault = true
 
-[[allowlists]]
+# Single [allowlist] table: Gitleaks 8.24.3, pinned through gitleaks-action v3.0.0, silently ignores the newer
+# [[allowlists]] array, which left these documented example values flagged as soon as a diff touched them.
+[allowlist]
 description = "Documented fake example values (openapi.yaml examples, generated references)"
 regexTarget = "secret"
 regexes = [

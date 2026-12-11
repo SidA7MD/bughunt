@@ -98,7 +98,7 @@ web/
 │   ├── api/            generated client (do not edit), interceptor, query keys
 │   ├── realtime/       SSE client, sync, event-to-invalidation map
 │   ├── features/
-│   │   ├── auth/       sign-in, code, session
+│   │   ├── auth/       sign-in, session
 │   │   ├── hunt/       hunt screen, composer, diagnosis sheet, debrief
 │   │   ├── catalog/    subject, topic, difficulty pickers
 │   │   ├── report/     gap report
@@ -119,8 +119,7 @@ Feature folders never import from each other; shared pieces move to `ui/` or `li
 
 | Route | Screen | Operations |
 | --- | --- | --- |
-| `/sign-in` | E-mail and Turnstile | `createOtpRequest` |
-| `/sign-in/code` | Six-digit code, resend countdown | `verifyOtp` |
+| `/sign-in` | E-mail address only, no code (ADR 0013) | `signIn` |
 | `/` | Home: hunts in progress, start a hunt, last report summary | `listMyHunts?scope=ACTIVE`, `getMe` |
 | `/hunts/new` | Subject, topic, difficulty, language, code-switching | `listSubjects`, `listTopics`, `createHunt` |
 | `/hunts/:huntId` | The hunt screen (section 5) | `getHunt`, `listTurns`, `createTurn`, `getTurn`, `createDiagnosis`, `getDiagnosis`, `createHint`, `abandonHunt`, `flagTurn` |

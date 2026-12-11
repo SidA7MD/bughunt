@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { appConfigQuery } from '../../api/queries';
+import { appConfigQuery, meQuery } from '../../api/queries';
 import { useOnline } from '../../lib/useOnline';
 import { ErrorPanel } from '../../ui/ErrorPanel';
 
@@ -12,9 +12,16 @@ export const StartScreen = () => {
   const { t } = useTranslation();
   const online = useOnline();
   const config = useQuery(appConfigQuery);
+  const me = useQuery(meQuery);
+  const name = me.data?.displayName;
 
   return (
     <main className="mx-auto w-full max-w-[720px] px-4 py-12">
+      {name !== undefined && name !== null && (
+        <p className="mb-4 font-medium text-mute" dir="auto">
+          {t('start.greeting', { name })}
+        </p>
+      )}
       <h1 className="font-display text-[28px] font-semibold leading-tight sm:text-[40px]">{t('start.title')}</h1>
       <p className="mt-4 text-mute">{t('start.lead')}</p>
 

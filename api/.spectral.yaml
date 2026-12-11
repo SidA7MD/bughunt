@@ -92,7 +92,9 @@ rules:
 
 overrides:
   # Sign-in: public by nature (no session exists yet). Protected by Turnstile, single-use codes and rate limits.
+  # sign-ins (ADR 0013) has no code: rate limits per client address are its only brake, accepted for a non-public app.
   - files:
+      - "openapi.yaml#/paths/~1v1~1auth~1sign-ins"
       - "openapi.yaml#/paths/~1v1~1auth~1otp-requests"
       - "openapi.yaml#/paths/~1v1~1auth~1otp-verifications"
       - "openapi.yaml#/paths/~1v1~1auth~1token-refreshes"
