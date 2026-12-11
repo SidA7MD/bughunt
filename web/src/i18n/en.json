@@ -18,7 +18,10 @@
     "dailyHunts": "{count, plural, one {# hunt a day} other {# hunts a day}}",
     "activeHunts": "{count, plural, one {# unfinished hunt at a time} other {Up to # unfinished hunts at a time}}",
     "messageLength": "Messages up to {max, number} characters",
-    "greeting": "Hello, {name}"
+    "greeting": "Hello, {name}",
+    "play": "Start a hunt",
+    "inProgress": "Hunts in progress",
+    "noneInProgress": "No hunt in progress."
   },
   "state": {
     "loading": "Loading…",
@@ -53,11 +56,22 @@
     "TOKEN_EXPIRED": "Your session has ended. Sign in again.",
     "TOKEN_INVALID": "Your session has ended. Sign in again.",
     "VALIDATION_FAILED": "Some information is not valid.",
-    "VERSION_MISMATCH": "This changed elsewhere. Here is the current state."
+    "VERSION_MISMATCH": "This changed elsewhere. Here is the current state.",
+    "ACTIVE_HUNT_LIMIT_REACHED": "You already have the most unfinished hunts allowed. Finish or give up one first.",
+    "DAILY_HUNT_QUOTA_REACHED": "Daily limit of hunts reached. Back at 00:00 UTC.",
+    "TOPIC_NOT_AVAILABLE": "This topic cannot be played in this language and difficulty.",
+    "HUNT_NOT_ACTIVE": "This hunt is over.",
+    "HUNT_VERSION_MISMATCH": "This hunt changed. Here is its current state.",
+    "HUNT_BUSY": "Wait for the current answer first.",
+    "DIAGNOSIS_ALREADY_MATCHED": "You already found the bug.",
+    "MESSAGE_REJECTED": "This message cannot be sent.",
+    "DAILY_TURN_QUOTA_REACHED": "Daily limit of messages reached. Back at 00:00 UTC."
   },
   "nav": {
     "label": "Main",
-    "settings": "Settings"
+    "settings": "Settings",
+    "play": "Play",
+    "hunts": "My hunts"
   },
   "signIn": {
     "title": "Sign in",
@@ -82,5 +96,112 @@
   "suspended": {
     "title": "Your account is suspended",
     "body": "Write to support to know more."
+  },
+  "newHunt": {
+    "title": "Start a hunt",
+    "subject": "Subject",
+    "topic": "Topic",
+    "difficulty": "Difficulty",
+    "language": "Language of the student",
+    "codeSwitching": "Mix languages like a real classmate",
+    "start": "Meet the student",
+    "noTopic": "No topic of this subject can be played yet."
+  },
+  "difficulty": {
+    "EASY": "Easy",
+    "MEDIUM": "Medium",
+    "HARD": "Hard",
+    "EASY_HINT": "Shows often",
+    "MEDIUM_HINT": "Shows sometimes",
+    "HARD_HINT": "Shows only when you ask the right question"
+  },
+  "hunt": {
+    "back": "Back to home",
+    "conversation": "Conversation",
+    "empty": "{name} is waiting for your first message.",
+    "composer": "Your message",
+    "composerPlaceholder": "Teach, explain or ask a question",
+    "turnsLeftLabel": "Messages left",
+    "attemptsLeftLabel": "Tries left",
+    "turnsLeft": "{count, plural, =0 {No messages left} one {# message left} other {# messages left}}",
+    "attemptsLeft": "{count, plural, =0 {No tries left} one {# try left} other {# tries left}}",
+    "action": {
+      "send": "Send",
+      "diagnose": "Name the bug",
+      "giveUp": "Give up"
+    },
+    "giveUpQuestion": "Reveal the bug and end this hunt?",
+    "reveal": "Reveal",
+    "keepTeaching": "Keep teaching",
+    "turnFailed": "Not delivered, the student was unavailable.",
+    "turnBlocked": "Not delivered, the reply was withheld.",
+    "sendAgain": "Send again",
+    "yourDiagnosis": "Your diagnosis",
+    "diagnosisFailed": "This diagnosis could not be checked. It did not use a try.",
+    "diagnosisHint": "Describe what the student believes, not what it did wrong.",
+    "submitDiagnosis": "Check my diagnosis",
+    "cancel": "Cancel",
+    "points": "Score: {points, number}",
+    "playAgain": "Start another hunt",
+    "bug": {
+      "hidden": "Hidden bug",
+      "pinned": "Bug found",
+      "released": "Bug fixed"
+    },
+    "status": {
+      "active": "Teach, ask, and watch what it gets wrong.",
+      "thinking": "The student is thinking…",
+      "judging": "Checking your diagnosis…",
+      "correcting": "You found it. Now fix it: explain why it is wrong.",
+      "solved": "It understood.",
+      "revealed": "The bug is revealed.",
+      "expired": "This hunt ended after inactivity.",
+      "silent": "The student did not answer. Send again?"
+    },
+    "problem": {
+      "HUNT_VERSION_MISMATCH": "This hunt changed. Here is its current state; your text is kept.",
+      "HUNT_NOT_ACTIVE": "This hunt is over. Here is its current state.",
+      "HUNT_BUSY": "Wait for the current answer first.",
+      "MESSAGE_REJECTED": "This message cannot be sent. Keep personal details out and talk about the subject.",
+      "DAILY_TURN_QUOTA_REACHED": "Daily limit reached. Back at 00:00 UTC.",
+      "SERVICE_UNAVAILABLE": "The student is unavailable right now. Try again in a minute.",
+      "DIAGNOSIS_ALREADY_MATCHED": "You already found the bug. Now fix it.",
+      "VALIDATION_FAILED": "This text is too short or too long."
+    },
+    "outcome": {
+      "SPOTTED_AND_FIXED": "You found the bug and fixed it.",
+      "SPOTTED_NOT_FIXED": "You found the bug, but it is not fixed yet.",
+      "MISSED": "The bug stayed hidden this time.",
+      "ABANDONED": "You ended this hunt."
+    },
+    "revealed": {
+      "wrongBelief": "What the student believed",
+      "whyTempting": "Why it is tempting",
+      "correctConception": "The correct idea"
+    }
+  },
+  "reaction": {
+    "CONFIDENT": "Confident",
+    "INSISTS": "Insists",
+    "CONFUSED": "Confused",
+    "AHA": "Oh, I get it now!"
+  },
+  "feedback": {
+    "CORRECT": "That's the bug.",
+    "RIGHT_AREA_WRONG_BELIEF": "Right area, different belief.",
+    "DESCRIBES_SYMPTOM_NOT_BELIEF": "That's the symptom. What belief causes it?",
+    "TOO_VAGUE": "Too vague. Name the exact belief.",
+    "UNRELATED": "Not this one. Keep teaching."
+  },
+  "hunts": {
+    "title": "My hunts",
+    "empty": "Play your first hunt to see it here.",
+    "status": {
+      "ACTIVE": "In progress",
+      "CORRECTING": "Fixing the bug",
+      "SOLVED": "Solved",
+      "REVEALED": "Revealed",
+      "EXPIRED": "Expired"
+    }
   }
 }

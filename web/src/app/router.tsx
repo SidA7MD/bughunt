@@ -1,8 +1,19 @@
-import { Link, Outlet, createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
+import {
+  Link,
+  Outlet,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  redirect,
+  useRouterState,
+} from '@tanstack/react-router';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { session } from '../api/session';
 import { SignInScreen } from '../features/auth/SignInScreen';
+import { HuntListScreen } from '../features/hunts/HuntListScreen';
+import { HuntScreen } from '../features/hunts/HuntScreen';
+import { NewHuntScreen } from '../features/hunts/NewHuntScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { StartScreen } from '../features/start/StartScreen';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
@@ -14,9 +25,22 @@ const useSignedIn = (): boolean =>
     () => false,
   );
 
+/** The hunt screen is one task, full height: no navigation, a single back arrow (frontend guide section 4.4). */
+const HUNT_SCREEN = /^\/hunts\/(?!new$)[^/]+$/;
+
+const NAV_LINK = 'flex min-h-11 items-center rounded-[8px] px-3 font-medium';
+
 const Layout = () => {
   const { t } = useTranslation();
   const signedIn = useSignedIn();
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  if (signedIn && HUNT_SCREEN.test(path)) {
+    return (
+      <div className="min-h-dvh bg-paper text-ink">
+        <Outlet />
+      </div>
+    );
+  }
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <header className="border-b border-rule">
@@ -26,13 +50,27 @@ const Layout = () => {
           </Link>
           <nav aria-label={t('nav.label')} className="flex items-center gap-2">
             {signedIn ? (
-              <Link
-                to="/settings"
-                className="flex min-h-11 items-center rounded-[8px] px-3 font-medium"
-                activeProps={{ className: 'bg-wash font-semibold' }}
-              >
-                {t('nav.settings')}
-              </Link>
+              <>
+                <Link
+                  to="/"
+                  className={NAV_LINK}
+                  activeOptions={{ exact: true }}
+                  activeProps={{ className: 'bg-wash font-semibold' }}
+                >
+                  {t('nav.play')}
+                </Link>
+                <Link
+                  to="/hunts"
+                  className={NAV_LINK}
+                  activeOptions={{ exact: true }}
+                  activeProps={{ className: 'bg-wash font-semibold' }}
+                >
+                  {t('nav.hunts')}
+                </Link>
+                <Link to="/settings" className={NAV_LINK} activeProps={{ className: 'bg-wash font-semibold' }}>
+                  {t('nav.settings')}
+                </Link>
+              </>
             ) : (
               <LanguageSwitcher />
             )}
@@ -88,7 +126,34 @@ const settingsRoute = createRoute({
   component: SettingsScreen,
 });
 
-export const router = createRouter({ routeTree: rootRoute.addChildren([signInRoute, startRoute, settingsRoute]) });
+const newHuntRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/hunts/new',
+  beforeLoad: requireSession,
+  component: NewHuntScreen,
+});
+
+const huntListRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/hunts',
+  beforeLoad: requireSession,
+  component: HuntListScreen,
+});
+
+const huntRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/hunts/$huntId',
+  beforeLoad: requireSession,
+  component: function Hunt() {
+    const { huntId } = huntRoute.useParams();
+    // Keyed by hunt: moving to another hunt starts from a clean screen (composer, sheet, diagnoses).
+    return <HuntScreen key={huntId} huntId={huntId} />;
+  },
+});
+
+export const router = createRouter({
+  routeTree: rootRoute.addChildren([signInRoute, startRoute, settingsRoute, newHuntRoute, huntListRoute, huntRoute]),
+});
 
 declare module '@tanstack/react-router' {
   interface Register {

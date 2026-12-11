@@ -1,5 +1,18 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import { getGetMeQueryKey, type RealtimeEvent } from '../api/generated/bug-hunt';
+import {
+  getGetHuntQueryKey,
+  getGetMeQueryKey,
+  getListMyHuntsQueryKey,
+  getListTurnsQueryKey,
+  type RealtimeEvent,
+} from '../api/generated/bug-hunt';
+
+/** Prefix of every `listMyHunts` key, whatever its scope. */
+const HUNT_LISTS: QueryKey = getListMyHuntsQueryKey().slice(0, 1);
+
+/** Prefix of the diagnosis reads of a hunt (the result card on the hunt screen). */
+export const diagnosisKey = (huntId: string, diagnosisId?: string): QueryKey =>
+  diagnosisId === undefined ? ['diagnosis', huntId] : ['diagnosis', huntId, diagnosisId];
 
 /**
  * Which cached reads a signal makes stale (frontend guide section 8.4). Types whose screens do not exist yet are
@@ -7,6 +20,18 @@ import { getGetMeQueryKey, type RealtimeEvent } from '../api/generated/bug-hunt'
  */
 const keysFor = (signal: RealtimeEvent): QueryKey[] => {
   switch (signal.type) {
+    case 'turn.completed':
+    case 'turn.failed':
+      return signal.parentId === null
+        ? []
+        : [getListTurnsQueryKey(signal.parentId), getGetHuntQueryKey(signal.parentId), HUNT_LISTS];
+    case 'diagnosis.evaluated':
+      return signal.parentId === null
+        ? []
+        : [getGetHuntQueryKey(signal.parentId), diagnosisKey(signal.parentId, signal.resourceId), HUNT_LISTS];
+    case 'hunt.resolved':
+    case 'hunt.expired':
+      return [getGetHuntQueryKey(signal.resourceId), getListTurnsQueryKey(signal.resourceId), HUNT_LISTS];
     case 'report.updated':
       return [getGetMeQueryKey()];
     default:

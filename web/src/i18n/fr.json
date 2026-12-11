@@ -18,7 +18,10 @@
     "dailyHunts": "{count, plural, one {# partie par jour} other {# parties par jour}}",
     "activeHunts": "{count, plural, one {# partie en cours à la fois} other {Jusqu'à # parties en cours à la fois}}",
     "messageLength": "Messages de {max, number} caractères au plus",
-    "greeting": "Bonjour, {name}"
+    "greeting": "Bonjour, {name}",
+    "play": "Commencer une partie",
+    "inProgress": "Parties en cours",
+    "noneInProgress": "Aucune partie en cours."
   },
   "state": {
     "loading": "Chargement…",
@@ -53,11 +56,22 @@
     "TOKEN_EXPIRED": "Votre session est terminée. Reconnectez-vous.",
     "TOKEN_INVALID": "Votre session est terminée. Reconnectez-vous.",
     "VALIDATION_FAILED": "Certaines informations ne sont pas valides.",
-    "VERSION_MISMATCH": "Ceci a changé ailleurs. Voici l'état actuel."
+    "VERSION_MISMATCH": "Ceci a changé ailleurs. Voici l'état actuel.",
+    "ACTIVE_HUNT_LIMIT_REACHED": "Vous avez déjà le maximum de parties non terminées. Terminez-en une ou abandonnez-la d'abord.",
+    "DAILY_HUNT_QUOTA_REACHED": "Limite de parties du jour atteinte. Retour à 00:00 UTC.",
+    "TOPIC_NOT_AVAILABLE": "Ce thème n'est pas jouable dans cette langue et cette difficulté.",
+    "HUNT_NOT_ACTIVE": "Cette partie est terminée.",
+    "HUNT_VERSION_MISMATCH": "Cette partie a changé. Voici son état actuel.",
+    "HUNT_BUSY": "Attendez d'abord la réponse en cours.",
+    "DIAGNOSIS_ALREADY_MATCHED": "Vous avez déjà trouvé l'erreur.",
+    "MESSAGE_REJECTED": "Ce message ne peut pas être envoyé.",
+    "DAILY_TURN_QUOTA_REACHED": "Limite de messages du jour atteinte. Retour à 00:00 UTC."
   },
   "nav": {
     "label": "Principal",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "play": "Jouer",
+    "hunts": "Mes parties"
   },
   "signIn": {
     "title": "Connexion",
@@ -82,5 +96,112 @@
   "suspended": {
     "title": "Votre compte est suspendu",
     "body": "Écrivez au support pour en savoir plus."
+  },
+  "newHunt": {
+    "title": "Commencer une partie",
+    "subject": "Matière",
+    "topic": "Thème",
+    "difficulty": "Difficulté",
+    "language": "Langue de l'élève",
+    "codeSwitching": "Mélanger les langues comme un vrai camarade",
+    "start": "Rencontrer l'élève",
+    "noTopic": "Aucun thème de cette matière n'est encore jouable."
+  },
+  "difficulty": {
+    "EASY": "Facile",
+    "MEDIUM": "Moyen",
+    "HARD": "Difficile",
+    "EASY_HINT": "Se voit souvent",
+    "MEDIUM_HINT": "Se voit parfois",
+    "HARD_HINT": "Se voit seulement avec la bonne question"
+  },
+  "hunt": {
+    "back": "Retour à l'accueil",
+    "conversation": "Conversation",
+    "empty": "{name} attend votre premier message.",
+    "composer": "Votre message",
+    "composerPlaceholder": "Expliquez, enseignez ou posez une question",
+    "turnsLeftLabel": "Messages restants",
+    "attemptsLeftLabel": "Essais restants",
+    "turnsLeft": "{count, plural, =0 {Plus de messages} one {# message restant} other {# messages restants}}",
+    "attemptsLeft": "{count, plural, =0 {Plus d'essais} one {# essai restant} other {# essais restants}}",
+    "action": {
+      "send": "Envoyer",
+      "diagnose": "Nommer l'erreur",
+      "giveUp": "Abandonner"
+    },
+    "giveUpQuestion": "Révéler l'erreur et terminer cette partie ?",
+    "reveal": "Révéler",
+    "keepTeaching": "Continuer à enseigner",
+    "turnFailed": "Non remis : l'élève n'était pas disponible.",
+    "turnBlocked": "Non remis : la réponse a été retenue.",
+    "sendAgain": "Renvoyer",
+    "yourDiagnosis": "Votre diagnostic",
+    "diagnosisFailed": "Ce diagnostic n'a pas pu être vérifié. Il ne compte pas comme un essai.",
+    "diagnosisHint": "Décrivez ce que l'élève croit, pas ce qu'il a fait de faux.",
+    "submitDiagnosis": "Vérifier mon diagnostic",
+    "cancel": "Annuler",
+    "points": "Score : {points, number}",
+    "playAgain": "Commencer une autre partie",
+    "bug": {
+      "hidden": "Erreur cachée",
+      "pinned": "Erreur trouvée",
+      "released": "Erreur corrigée"
+    },
+    "status": {
+      "active": "Expliquez, questionnez, et repérez ce qui cloche.",
+      "thinking": "L'élève réfléchit…",
+      "judging": "Vérification de votre diagnostic…",
+      "correcting": "Trouvé. Maintenant, corrigez-le : expliquez pourquoi c'est faux.",
+      "solved": "Il a compris.",
+      "revealed": "L'erreur est révélée.",
+      "expired": "Cette partie s'est terminée faute d'activité.",
+      "silent": "L'élève n'a pas répondu. Renvoyer ?"
+    },
+    "problem": {
+      "HUNT_VERSION_MISMATCH": "Cette partie a changé. Voici son état actuel ; votre texte est conservé.",
+      "HUNT_NOT_ACTIVE": "Cette partie est terminée. Voici son état actuel.",
+      "HUNT_BUSY": "Attendez d'abord la réponse en cours.",
+      "MESSAGE_REJECTED": "Ce message ne peut pas être envoyé. Évitez les données personnelles et restez sur le sujet.",
+      "DAILY_TURN_QUOTA_REACHED": "Limite du jour atteinte. Retour à 00:00 UTC.",
+      "SERVICE_UNAVAILABLE": "L'élève n'est pas disponible pour le moment. Réessayez dans une minute.",
+      "DIAGNOSIS_ALREADY_MATCHED": "Vous avez déjà trouvé l'erreur. Maintenant, corrigez-la.",
+      "VALIDATION_FAILED": "Ce texte est trop court ou trop long."
+    },
+    "outcome": {
+      "SPOTTED_AND_FIXED": "Vous avez trouvé l'erreur et l'avez corrigée.",
+      "SPOTTED_NOT_FIXED": "Vous avez trouvé l'erreur, mais elle n'est pas encore corrigée.",
+      "MISSED": "L'erreur est restée cachée cette fois.",
+      "ABANDONED": "Vous avez terminé cette partie."
+    },
+    "revealed": {
+      "wrongBelief": "Ce que l'élève croyait",
+      "whyTempting": "Pourquoi c'est tentant",
+      "correctConception": "L'idée juste"
+    }
+  },
+  "reaction": {
+    "CONFIDENT": "Sûr de lui",
+    "INSISTS": "Insiste",
+    "CONFUSED": "Perdu",
+    "AHA": "Ah, j'ai compris !"
+  },
+  "feedback": {
+    "CORRECT": "C'est bien l'erreur.",
+    "RIGHT_AREA_WRONG_BELIEF": "Bonne piste, mais ce n'est pas cette croyance.",
+    "DESCRIBES_SYMPTOM_NOT_BELIEF": "C'est le symptôme. Quelle croyance le cause ?",
+    "TOO_VAGUE": "Trop vague. Nommez la croyance précise.",
+    "UNRELATED": "Pas celle-ci. Continuez à enseigner."
+  },
+  "hunts": {
+    "title": "Mes parties",
+    "empty": "Jouez votre première partie pour la voir ici.",
+    "status": {
+      "ACTIVE": "En cours",
+      "CORRECTING": "Correction en cours",
+      "SOLVED": "Résolue",
+      "REVEALED": "Révélée",
+      "EXPIRED": "Expirée"
+    }
   }
 }
