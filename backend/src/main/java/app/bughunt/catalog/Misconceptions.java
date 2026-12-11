@@ -1,0 +1,50 @@
+package app.bughunt.catalog;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Public interface of the Catalog module for playing hunts (docs/05-ai-student-engine.md section 9).
+ *
+ * <p>The content returned here is the hidden misconception: the Game module keeps it on the server and passes it to
+ * the Engine, and shows it to a learner only after resolution (BR-02).
+ */
+public interface Misconceptions {
+
+    /**
+     * Ids of the PUBLISHED misconceptions for an active topic, a language and a difficulty. Empty when the topic is
+     * unknown or inactive, or when none is published.
+     */
+    List<UUID> drawable(UUID topicId, String language, String difficulty);
+
+    /** Full content, hints included; empty when the id is unknown. */
+    Optional<Misconception> find(UUID misconceptionId);
+
+    /** Topic references for hunt responses, active or not: a hunt outlives the deactivation of its topic. */
+    Map<UUID, TopicSummary> topics(Collection<UUID> topicIds);
+
+    record Misconception(UUID id, UUID topicId, String language, String difficulty, String title, String wrongBelief,
+            String correctConception, String whyTempting, List<String> symptoms, List<String> conceptTags,
+            String sourceKind, String courseLabel, List<Hint> hints) {
+
+        public Misconception {
+            symptoms = List.copyOf(symptoms);
+            conceptTags = List.copyOf(conceptTags);
+            hints = List.copyOf(hints);
+        }
+    }
+
+    record Hint(int level, String text) {
+    }
+
+    /** {@code TopicSummary} of the contract. */
+    record TopicSummary(UUID id, UUID subjectId, LocalizedText names) {
+    }
+
+    /** {@code LocalizedText} of the contract. */
+    record LocalizedText(String ar, String fr, String en) {
+    }
+}
