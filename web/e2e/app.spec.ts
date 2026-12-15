@@ -121,3 +121,27 @@ test('reads the gap report, then the debrief of a resolved hunt', async ({ page 
   await expect(page.getByText('154', { exact: true })).toBeVisible();
   await expectAccessible(page);
 });
+
+test('joins a class with a consent choice, then reads the instructor screens', async ({ page }) => {
+  await openIn(page, 'en');
+  await page.getByLabel('E-mail address').fill('learner@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('link', { name: 'Classes' }).click();
+
+  await expect(page.getByText('INF101 Group B')).toBeVisible();
+  await expect(page.getByRole('radio', { name: "Partager mes totaux avec l'enseignant" })).toBeVisible();
+  await expectAccessible(page);
+
+  // A reload starts again from the language stored on this device (English here).
+  await page.goto('/teach');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My misconceptions');
+  await expectAccessible(page);
+
+  await page.goto('/teach/misconceptions/0194b1c2-7181-7da5-9a08-18293a4b5c01');
+  await expect(page.getByRole('complementary', { name: 'Ready for review' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/teach/classes/0194b1c2-8291-7eb6-8b09-293a4b5c6d01');
+  await expect(page.getByText('K7Q2MX')).toBeVisible();
+  await expectAccessible(page);
+});

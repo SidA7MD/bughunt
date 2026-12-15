@@ -1,15 +1,24 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import {
+  getGetClassQueryKey,
+  getGetClassReportQueryKey,
   getGetHuntQueryKey,
+  getGetMisconceptionQueryKey,
   getGetMeQueryKey,
   getGetMyReportQueryKey,
+  getListMyClassesQueryKey,
   getListMyHuntsQueryKey,
+  getListMyMisconceptionsQueryKey,
   getListTurnsQueryKey,
   type RealtimeEvent,
 } from '../api/generated/bug-hunt';
 
 /** Prefix of every `listMyHunts` key, whatever its scope. */
 const HUNT_LISTS: QueryKey = getListMyHuntsQueryKey().slice(0, 1);
+
+/** Prefix of every `listMyClasses` and `listMyMisconceptions` key, whatever their filters. */
+const CLASS_LISTS: QueryKey = getListMyClassesQueryKey().slice(0, 1);
+const MISCONCEPTION_LISTS: QueryKey = getListMyMisconceptionsQueryKey().slice(0, 1);
 
 /** Prefix of every `getMyReport` key, whatever its subject. */
 const REPORTS: QueryKey = getGetMyReportQueryKey().slice(0, 1);
@@ -38,6 +47,10 @@ const keysFor = (signal: RealtimeEvent): QueryKey[] => {
       return [getGetHuntQueryKey(signal.resourceId), getListTurnsQueryKey(signal.resourceId), HUNT_LISTS];
     case 'report.updated':
       return [REPORTS, getGetMeQueryKey()];
+    case 'class.member_joined':
+      return [getGetClassQueryKey(signal.resourceId), getGetClassReportQueryKey(signal.resourceId), CLASS_LISTS];
+    case 'misconception.review_decided':
+      return [getGetMisconceptionQueryKey(signal.resourceId), MISCONCEPTION_LISTS];
     default:
       return [];
   }

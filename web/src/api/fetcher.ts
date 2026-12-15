@@ -11,14 +11,17 @@ export class ApiError extends Error {
   readonly code: string;
   readonly traceId: string | undefined;
   readonly retryAfterSeconds: number | undefined;
+  /** Paths of the fields named in the problem's `errors`, to mark them on the form; never their text. */
+  readonly fields: string[];
 
-  constructor(status: number, code: string, traceId?: string, retryAfterSeconds?: number) {
+  constructor(status: number, code: string, traceId?: string, retryAfterSeconds?: number, fields: string[] = []) {
     super(code);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.traceId = traceId;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.fields = fields;
   }
 }
 
@@ -60,7 +63,13 @@ const readProblem = async (response: Response): Promise<ApiError> => {
     const problem: unknown = await response.json();
     if (problem !== null && typeof problem === 'object' && 'code' in problem && typeof problem.code === 'string') {
       const traceId = 'traceId' in problem && typeof problem.traceId === 'string' ? problem.traceId : undefined;
-      return new ApiError(response.status, problem.code, traceId, retryAfter);
+      const errors = 'errors' in problem && Array.isArray(problem.errors) ? (problem.errors as unknown[]) : [];
+      const fields = errors.flatMap((error) =>
+        error !== null && typeof error === 'object' && 'field' in error && typeof error.field === 'string'
+          ? [error.field]
+          : [],
+      );
+      return new ApiError(response.status, problem.code, traceId, retryAfter, fields);
     }
   } catch {
     // Not a problem document (proxy page, empty body): handled as an unexpected error below.
