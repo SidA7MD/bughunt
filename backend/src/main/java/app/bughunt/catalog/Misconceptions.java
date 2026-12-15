@@ -32,9 +32,13 @@ public interface Misconceptions {
      */
     Map<UUID, Summary> summaries(Collection<UUID> misconceptionIds);
 
+    /**
+     * {@code correctConception} and {@code whyTempting} are null only on an incomplete draft, which is never played: it
+     * is not drawn, and a trial hunt needs it complete. {@code authorId} is null for curated seeds.
+     */
     record Misconception(UUID id, UUID topicId, String language, String difficulty, String title, String wrongBelief,
             String correctConception, String whyTempting, List<String> symptoms, List<String> conceptTags,
-            String sourceKind, String courseLabel, List<Hint> hints) {
+            String sourceKind, String courseLabel, List<Hint> hints, String status, UUID authorId) {
 
         public Misconception {
             symptoms = List.copyOf(symptoms);

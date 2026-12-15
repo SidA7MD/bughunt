@@ -2,6 +2,18 @@ import { queryOptions } from '@tanstack/react-query';
 import { ApiError } from './fetcher';
 import {
   getAppConfig,
+  getClass,
+  getClassReport,
+  getGetClassQueryKey,
+  getGetClassReportQueryKey,
+  getGetMisconceptionQueryKey,
+  getListMyClassMembershipsQueryKey,
+  getListMyClassesQueryKey,
+  getListMyMisconceptionsQueryKey,
+  getMisconception,
+  listMyClassMemberships,
+  listMyClasses,
+  listMyMisconceptions,
   getGetAppConfigQueryKey,
   getGetHuntDebriefQueryKey,
   getGetHuntQueryKey,
@@ -20,6 +32,7 @@ import {
   listTopics,
   listTurns,
   type QHuntScopeParameter,
+  type QMisconceptionStatusParameter,
   type Turn,
 } from './generated/bug-hunt';
 
@@ -119,5 +132,55 @@ export const reportQuery = (subjectId?: string) =>
     queryKey: getGetMyReportQueryKey(subjectId === undefined ? {} : { subjectId }),
     queryFn: async ({ signal }) =>
       successOf(await getMyReport(subjectId === undefined ? undefined : { subjectId }, { signal }), 200),
+    staleTime: 0,
+  });
+
+/** `['memberships']`: the learner's classes, newest first (50 at most is far beyond what a learner joins). */
+export const membershipsQuery = queryOptions({
+  queryKey: getListMyClassMembershipsQueryKey(),
+  queryFn: async ({ signal }) => successOf(await listMyClassMemberships({ limit: 50 }, { signal }), 200),
+  staleTime: 0,
+});
+
+/** `['classes']`: the instructor's classes, newest first. */
+export const myClassesQuery = queryOptions({
+  queryKey: getListMyClassesQueryKey(),
+  queryFn: async ({ signal }) => successOf(await listMyClasses({ limit: 50 }, { signal }), 200),
+  staleTime: 0,
+});
+
+/** `['class', id]`: invalidated by `class.member_joined`. */
+export const classQuery = (classId: string) =>
+  queryOptions({
+    queryKey: getGetClassQueryKey(classId),
+    queryFn: async ({ signal }) => successOf(await getClass(classId, { signal }), 200),
+    staleTime: 0,
+  });
+
+/** The class report, computed by the server on each read. */
+export const classReportQuery = (classId: string) =>
+  queryOptions({
+    queryKey: getGetClassReportQueryKey(classId),
+    queryFn: async ({ signal }) => successOf(await getClassReport(classId, { signal }), 200),
+    staleTime: 0,
+  });
+
+/** `['misconceptions', status?]`: the author's misconceptions, most recently updated first. */
+export const myMisconceptionsQuery = (status?: QMisconceptionStatusParameter) =>
+  queryOptions({
+    queryKey: getListMyMisconceptionsQueryKey(status === undefined ? {} : { status }),
+    queryFn: async ({ signal }) =>
+      successOf(
+        await listMyMisconceptions(status === undefined ? { limit: 50 } : { status, limit: 50 }, { signal }),
+        200,
+      ),
+    staleTime: 0,
+  });
+
+/** `['misconception', id]`: the author's view, with its version for `If-Match`. */
+export const misconceptionQuery = (misconceptionId: string) =>
+  queryOptions({
+    queryKey: getGetMisconceptionQueryKey(misconceptionId),
+    queryFn: async ({ signal }) => successOf(await getMisconception(misconceptionId, { signal }), 200),
     staleTime: 0,
   });

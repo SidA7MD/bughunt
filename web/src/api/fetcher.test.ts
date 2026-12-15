@@ -54,6 +54,27 @@ describe('apiFetch', () => {
     expect((error as ApiError).message).toBe('RATE_LIMITED');
   });
 
+  it('keeps the paths of the fields in error, never their text', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        problem(422, {
+          code: 'MISCONCEPTION_INCOMPLETE',
+          title: 'Incomplete',
+          traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+          errors: [
+            { field: 'whyTempting', code: 'REQUIRED' },
+            { field: 'hints', code: 'REQUIRED' },
+          ],
+        }),
+      ),
+    );
+
+    const error = await apiFetch('/v1/instructor/misconceptions').catch((e: unknown) => e);
+
+    expect((error as ApiError).fields).toEqual(['whyTempting', 'hints']);
+  });
+
   it('treats a response that is not a problem as an internal error', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>Bad gateway</html>', { status: 502 })));
 

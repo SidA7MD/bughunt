@@ -42,7 +42,7 @@ The client shows a translation of `code`, never `title` or `detail`. An unknown 
 | `TOPIC_NOT_AVAILABLE` | 422 | Unknown or inactive topic, or no published misconception for this language and difficulty. | Reload topics and their available difficulties. | BR-11, BR-12 | `createHunt`, `createMisconception`, `updateMisconception` |
 | `MESSAGE_REJECTED` | 422 | The text was refused by the content policy (abuse, personal data, attempt to extract the hidden belief by injection). | Show the policy message; let the learner rephrase. | BR-02 | `createTurn`, `createDiagnosis` |
 | `CLASS_JOIN_CODE_INVALID` | 422 | No open class has this join code. | Show the error under the field. | BR-14 | `joinClass` |
-| `MISCONCEPTION_INCOMPLETE` | 422 | Submission needs correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing. | Highlight the missing fields. | BR-13 | `submitMisconception` |
+| `MISCONCEPTION_INCOMPLETE` | 422 | Submission and trial hunts need correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing. | Highlight the missing fields. | BR-13 | `submitMisconception`, `createTrialHunt` |
 | `SETTING_VALUE_INVALID` | 422 | A setting value is outside its bounds or inconsistent; detail in `errors`. | Show the error next to the setting. | BR-17 | `updateSettings` |
 | `APP_VERSION_UNSUPPORTED` | 426 | Application version below the minimum. | Show the blocking update screen. |  | 50 operations |
 | `PRECONDITION_REQUIRED` | 428 | The operation requires `If-Match`. | Client bug: send the `ETag` read earlier. |  | `updateMe`, `updateMisconception`, `updateAdminAccount`, `updateSettings` |

@@ -27,8 +27,8 @@ class CursorsTest {
     @Test
     void refuses_another_list_an_altered_cursor_and_an_expired_one() {
         String cursor = cursors.encode("turns:a:h", "12");
-        char last = cursor.charAt(cursor.length() - 1);
-        String altered = cursor.substring(0, cursor.length() - 1) + (last == 'A' ? 'B' : 'A');
+        // The first character: the last one may only carry unused bits, so changing it may decode the same bytes.
+        String altered = (cursor.charAt(0) == 'A' ? 'B' : 'A') + cursor.substring(1);
 
         assertInvalid(() -> cursors.decode("turns:b:h", cursor));
         assertInvalid(() -> cursors.decode("turns:a:h", altered));

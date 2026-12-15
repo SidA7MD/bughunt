@@ -201,7 +201,7 @@ errors:
   - BR-14
 - code: MISCONCEPTION_INCOMPLETE
   status: 422
-  meaning: Submission needs correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing.
+  meaning: Submission and trial hunts need correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing.
   clientAction: Highlight the missing fields.
   rules:
   - BR-13

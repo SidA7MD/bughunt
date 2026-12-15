@@ -285,7 +285,7 @@ Default proposal, to confirm by the evaluation set: a fast model such as Claude 
 ## 8. Classes and reports
 
 - Learner results are updated in the transaction that resolves a hunt, keeping the best result per misconception.
-- The class report is computed on read from class hunts, cached 60 seconds; misconceptions under 5 plays are hidden; individual totals only for consenting members.
+- The class report is computed on read from class hunts, without a cache so that leaving takes effect at once; misconceptions under 5 plays are hidden; individual totals only for consenting members.
 - TRIAL hunts never count anywhere.
 
 ## 9. Realtime

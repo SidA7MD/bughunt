@@ -45,7 +45,7 @@ public enum ErrorCode {
     TOPIC_NOT_AVAILABLE(422, "Unknown or inactive topic, or no published misconception for this language and difficulty."),
     MESSAGE_REJECTED(422, "The text was refused by the content policy (abuse, personal data, attempt to extract the hidden belief by injection)."),
     CLASS_JOIN_CODE_INVALID(422, "No open class has this join code."),
-    MISCONCEPTION_INCOMPLETE(422, "Submission needs correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing."),
+    MISCONCEPTION_INCOMPLETE(422, "Submission and trial hunts need correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing."),
     SETTING_VALUE_INVALID(422, "A setting value is outside its bounds or inconsistent; detail in `errors`."),
     APP_VERSION_UNSUPPORTED(426, "Application version below the minimum."),
     PRECONDITION_REQUIRED(428, "The operation requires `If-Match`."),

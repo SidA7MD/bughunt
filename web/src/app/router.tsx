@@ -7,10 +7,14 @@ import {
   redirect,
   useRouterState,
 } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MisconceptionStatus, type QMisconceptionStatusParameter } from '../api/generated/bug-hunt';
+import { meQuery } from '../api/queries';
 import { session } from '../api/session';
 import { SignInScreen } from '../features/auth/SignInScreen';
+import { ClassesScreen } from '../features/classes/ClassesScreen';
 import { HuntListScreen } from '../features/hunts/HuntListScreen';
 import { DebriefScreen } from '../features/hunts/DebriefScreen';
 import { HuntScreen } from '../features/hunts/HuntScreen';
@@ -18,6 +22,10 @@ import { NewHuntScreen } from '../features/hunts/NewHuntScreen';
 import { ReportScreen } from '../features/report/ReportScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { StartScreen } from '../features/start/StartScreen';
+import { ClassReportScreen } from '../features/teach/ClassReportScreen';
+import { MisconceptionEditor } from '../features/teach/MisconceptionEditor';
+import { TeachClassesScreen } from '../features/teach/TeachClassesScreen';
+import { TeachScreen } from '../features/teach/TeachScreen';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
 
 const useSignedIn = (): boolean =>
@@ -36,6 +44,9 @@ const Layout = () => {
   const { t } = useTranslation();
   const signedIn = useSignedIn();
   const path = useRouterState({ select: (state) => state.location.pathname });
+  // Instructor items appear only for accounts with the INSTRUCTOR role (frontend guide section 4.4).
+  const me = useQuery({ ...meQuery, enabled: signedIn });
+  const instructor = signedIn && me.data?.roles.includes('INSTRUCTOR') === true;
   if (signedIn && HUNT_SCREEN.test(path)) {
     return (
       <div className="min-h-dvh bg-paper text-ink">
@@ -72,6 +83,14 @@ const Layout = () => {
                 <Link to="/report" className={NAV_LINK} activeProps={{ className: 'bg-wash font-semibold' }}>
                   {t('nav.report')}
                 </Link>
+                <Link to="/classes" className={NAV_LINK} activeProps={{ className: 'bg-wash font-semibold' }}>
+                  {t('nav.classes')}
+                </Link>
+                {instructor && (
+                  <Link to="/teach" className={NAV_LINK} activeProps={{ className: 'bg-wash font-semibold' }}>
+                    {t('nav.teach')}
+                  </Link>
+                )}
                 <Link to="/settings" className={NAV_LINK} activeProps={{ className: 'bg-wash font-semibold' }}>
                   {t('nav.settings')}
                 </Link>
@@ -194,6 +213,65 @@ const reportRoute = createRoute({
   },
 });
 
+const classesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/classes',
+  beforeLoad: requireSession,
+  component: ClassesScreen,
+});
+
+const STATUSES: readonly string[] = Object.values(MisconceptionStatus);
+
+const teachRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/teach',
+  beforeLoad: requireSession,
+  validateSearch: (search: Record<string, unknown>): { status?: QMisconceptionStatusParameter } =>
+    typeof search.status === 'string' && STATUSES.includes(search.status)
+      ? { status: search.status as QMisconceptionStatusParameter }
+      : {},
+  component: function Teach() {
+    const { status } = teachRoute.useSearch();
+    return <TeachScreen status={status} />;
+  },
+});
+
+const newMisconceptionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/teach/misconceptions/new',
+  beforeLoad: requireSession,
+  component: function NewMisconception() {
+    return <MisconceptionEditor />;
+  },
+});
+
+const misconceptionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/teach/misconceptions/$misconceptionId',
+  beforeLoad: requireSession,
+  component: function EditMisconception() {
+    const { misconceptionId } = misconceptionRoute.useParams();
+    return <MisconceptionEditor key={misconceptionId} misconceptionId={misconceptionId} />;
+  },
+});
+
+const teachClassesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/teach/classes',
+  beforeLoad: requireSession,
+  component: TeachClassesScreen,
+});
+
+const classReportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/teach/classes/$classId',
+  beforeLoad: requireSession,
+  component: function ClassReport() {
+    const { classId } = classReportRoute.useParams();
+    return <ClassReportScreen key={classId} classId={classId} />;
+  },
+});
+
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     signInRoute,
@@ -204,6 +282,12 @@ export const router = createRouter({
     huntRoute,
     debriefRoute,
     reportRoute,
+    classesRoute,
+    teachRoute,
+    newMisconceptionRoute,
+    misconceptionRoute,
+    teachClassesRoute,
+    classReportRoute,
   ]),
 });
 

@@ -61,7 +61,7 @@ PostgreSQL, one database, **one schema per module**. A module never reads or wri
 | --- | --- |
 | `learner_misconception_results` | `(learner_id, misconception_id)` primary key, `best_result`, `times_played`, `last_played_at`; updated in the transaction that resolves a PRACTICE or CLASS hunt |
 
-The class report is computed at read time from `hunts` of members with `mode = 'CLASS'` and `class_id` set, and cached 60 seconds.
+The class report is computed at read time from `hunts` of current members with `mode = 'CLASS'` and `class_id` set. It is not cached: a learner who leaves must disappear from the next read (`modules/reports-and-classes.md` section 4).
 
 ### realtime
 
