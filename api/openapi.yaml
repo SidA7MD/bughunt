@@ -4322,6 +4322,135 @@ paths:
       - TOKEN_EXPIRED
       - TOKEN_INVALID
       - VALIDATION_FAILED
+  /v1/admin/misconceptions/{misconceptionId}:
+    get:
+      operationId: getReviewMisconception
+      tags:
+      - Admin
+      summary: Read a misconception to review it
+      description: Any author's misconception, whatever its status, with everything the review checks (docs/modules/misconceptions.md
+        section 3). Reading is not audited.
+      security:
+      - bearerAuth: []
+        cloudflareAccess: []
+      parameters:
+      - $ref: '#/components/parameters/MisconceptionId'
+      - $ref: '#/components/parameters/IfNoneMatch'
+      - $ref: '#/components/parameters/AppPlatform'
+      - $ref: '#/components/parameters/AppVersion'
+      - $ref: '#/components/parameters/AcceptLanguage'
+      - $ref: '#/components/parameters/RequestIdHeader'
+      responses:
+        '200':
+          description: Success.
+          headers:
+            RateLimit-Policy:
+              $ref: '#/components/headers/RateLimitPolicy'
+            RateLimit:
+              $ref: '#/components/headers/RateLimit'
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlPrivate'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Misconception'
+              example:
+                id: 0194b1c2-7181-7da5-9a08-18293a4b5c01
+                topic:
+                  id: 0194b1c2-2c31-7e50-8b03-c3d4e5f60701
+                  subjectId: 0194b1c2-1b21-7d4f-9a02-b2c3d4e5f601
+                  names:
+                    ar: المتغيرات والمراجع
+                    fr: Variables et références
+                    en: Variables and references
+                language: en
+                difficulty: MEDIUM
+                title: Assignment copies the list
+                wrongBelief: Writing b = a creates an independent copy of the list a, so changing b never changes a.
+                correctConception: b = a makes both names refer to the same list object. A change made through b is visible through
+                  a. An independent list needs a.copy(), list(a) or a slice a[:].
+                whyTempting: With numbers and strings, reassigning one name never affects the other, so copying looks like the general
+                  rule for every value.
+                symptoms:
+                - Predicts that a is unchanged after b.append(...) when b = a.
+                - Says a function cannot change a list passed to it.
+                hints:
+                - level: 1
+                  text: Watch what the student expects after changing the second variable.
+                - level: 2
+                  text: Ask the student to draw what b = a does in memory.
+                conceptTags:
+                - aliasing
+                - mutability
+                source:
+                  kind: COURSE
+                  courseLabel: INF101 Introduction to programming
+                status: IN_REVIEW
+                rejectionReason: null
+                reviewComment: null
+                authorId: 0194b1c2-0a12-7c3e-8f01-a1b2c3d4e502
+                createdAt: '2026-12-08T09:00:00Z'
+                updatedAt: '2026-12-08T09:20:00Z'
+                publishedAt: null
+                version: 3
+        '304':
+          description: Not modified since the given `ETag`.
+          headers:
+            RateLimit-Policy:
+              $ref: '#/components/headers/RateLimitPolicy'
+            RateLimit:
+              $ref: '#/components/headers/RateLimit'
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: 'Invalid request. Codes: `MALFORMED_REQUEST`, `VALIDATION_FAILED`.'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+          description: 'Authentication missing or invalid. Codes: `AUTHENTICATION_REQUIRED`, `TOKEN_EXPIRED`, `TOKEN_INVALID`.'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+          description: 'Operation forbidden for this caller. Codes: `ACCOUNT_SUSPENDED`, `FORBIDDEN`.'
+        '404':
+          $ref: '#/components/responses/NotFound'
+          description: 'Resource not found or not accessible. Codes: `NOT_FOUND`.'
+        '426':
+          $ref: '#/components/responses/UpgradeRequired'
+          description: 'Application too old. Deliberate deviation from RFC 9110: no `Upgrade` header, the upgrade asked is the application''s,
+            not the protocol''s. Codes: `APP_VERSION_UNSUPPORTED`.'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+          description: 'Rate limit or quota reached. Codes: `RATE_LIMITED`.'
+        '500':
+          $ref: '#/components/responses/InternalError'
+          description: 'Internal error. Codes: `INTERNAL_ERROR`.'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+          description: 'Service temporarily unavailable. Codes: `SERVICE_UNAVAILABLE`.'
+      x-roles:
+      - ADMIN
+      x-phase: 6
+      x-requirements:
+      - BR-13
+      x-error-codes:
+      - ACCOUNT_SUSPENDED
+      - APP_VERSION_UNSUPPORTED
+      - AUTHENTICATION_REQUIRED
+      - FORBIDDEN
+      - INTERNAL_ERROR
+      - MALFORMED_REQUEST
+      - NOT_FOUND
+      - RATE_LIMITED
+      - SERVICE_UNAVAILABLE
+      - TOKEN_EXPIRED
+      - TOKEN_INVALID
+      - VALIDATION_FAILED
   /v1/admin/misconceptions/{misconceptionId}/review-decisions:
     post:
       operationId: decideMisconceptionReview
