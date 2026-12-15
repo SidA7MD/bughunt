@@ -96,6 +96,33 @@ class ReviewAndFlagApiTest {
     }
 
     @Test
+    void the_reviewer_reads_the_whole_misconception_of_any_author() throws Exception {
+        String id = submitted();
+
+        MvcResult read = mvc.perform(admin(get(ADMIN_HOST + "/v1/admin/misconceptions/" + id))).andReturn();
+
+        assertThat(read.getResponse().getStatus()).isEqualTo(200);
+        String body = read.getResponse().getContentAsString();
+        ContractSchemas.assertMatches("Misconception", body);
+        JsonNode misconception = Api.json(body);
+        assertThat(misconception.get("status").asString()).isEqualTo("IN_REVIEW");
+        assertThat(misconception.get("wrongBelief").asString()).startsWith("Une fonction récursive");
+        assertThat(misconception.get("hints").get(0).get("level").asInt()).isEqualTo(1);
+        assertThat(misconception.get("authorId").asString()).isEqualTo(instructor.accountId().toString());
+        String etag = read.getResponse().getHeader("ETag");
+        assertThat(etag).isEqualTo("\"" + misconception.get("version").asInt() + "\"");
+        assertThat(read.getResponse().getHeader("Cache-Control")).isEqualTo("private, no-cache");
+        assertThat(mvc.perform(admin(get(ADMIN_HOST + "/v1/admin/misconceptions/" + id)).header("If-None-Match", etag))
+                .andReturn().getResponse().getStatus()).isEqualTo(304);
+        Hunting.assertCode(mvc.perform(admin(get(ADMIN_HOST + "/v1/admin/misconceptions/" + UUID.randomUUID())))
+                .andReturn(), 404, "NOT_FOUND");
+        // An instructor reaching the same path, even on the admin host with an Access token, is refused.
+        Hunting.assertCode(mvc.perform(Api.authorized(get(ADMIN_HOST + "/v1/admin/misconceptions/" + id),
+                instructor.accessToken()).header("Cf-Access-Jwt-Assertion", TestKeys.accessToken(EMAIL)))
+                .andReturn(), 403, "FORBIDDEN");
+    }
+
+    @Test
     void approval_publishes_tells_the_author_and_writes_the_audit_entry() throws Exception {
         String id = submitted();
         Hunting learner = new Hunting(mvc, api.signIn().accessToken());

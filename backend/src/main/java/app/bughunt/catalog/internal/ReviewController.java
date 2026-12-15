@@ -7,6 +7,7 @@ import app.bughunt.identity.Audience;
 import app.bughunt.identity.Caller;
 import app.bughunt.platform.ApiException;
 import app.bughunt.platform.Cursors;
+import app.bughunt.platform.ETags;
 import app.bughunt.platform.ErrorCode;
 import app.bughunt.platform.FieldErrorCode;
 import app.bughunt.platform.FieldViolation;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,6 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ReviewController {
 
     private static final String QUEUE = "/v1/admin/misconception-reviews";
+    private static final String MISCONCEPTION = "/v1/admin/misconceptions/{misconceptionId}";
     private static final String DECISIONS = "/v1/admin/misconceptions/{misconceptionId}/review-decisions";
     private static final String TEXT = "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]*$";
     private static final String CURSOR_CONTEXT = "review-queue";
@@ -80,6 +83,22 @@ class ReviewController {
                 misconceptions.topics(rows.stream().map(Drafts.Draft::topicId).toList());
         return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(new AuthoringController.Page<>(AuthoringController.summaries(rows, topics), next));
+    }
+
+    /** getReviewMisconception: any author's misconception, any status, with everything the review checks. */
+    @GetMapping(MISCONCEPTION)
+    @Access(Audience.ADMIN)
+    ResponseEntity<AuthoringController.Misconception> getReviewMisconception(@PathVariable UUID misconceptionId,
+            @RequestHeader(name = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
+        Drafts.Draft draft = drafts.findForReview(misconceptionId)
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        String etag = "\"" + draft.version() + "\"";
+        if (ETags.matches(ifNoneMatch, etag)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).build();
+        }
+        Misconceptions.TopicSummary topic = misconceptions.topics(List.of(draft.topicId())).get(draft.topicId());
+        return ResponseEntity.ok().eTag(etag).header(HttpHeaders.CACHE_CONTROL, "private, no-cache")
+                .body(AuthoringController.view(draft, topic));
     }
 
     @PostMapping(DECISIONS)
