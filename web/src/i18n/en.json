@@ -65,13 +65,18 @@
     "HUNT_BUSY": "Wait for the current answer first.",
     "DIAGNOSIS_ALREADY_MATCHED": "You already found the bug.",
     "MESSAGE_REJECTED": "This message cannot be sent.",
-    "DAILY_TURN_QUOTA_REACHED": "Daily limit of messages reached. Back at 00:00 UTC."
+    "DAILY_TURN_QUOTA_REACHED": "Daily limit of messages reached. Back at 00:00 UTC.",
+    "HINT_LIMIT_REACHED": "No hints left for this hunt.",
+    "HUNT_NOT_RESOLVED": "The debrief opens once the hunt is over.",
+    "TURN_ALREADY_FLAGGED": "You already reported this reply.",
+    "TURN_NOT_COMPLETED": "Only a reply that arrived can be reported."
   },
   "nav": {
     "label": "Main",
     "settings": "Settings",
     "play": "Play",
-    "hunts": "My hunts"
+    "hunts": "My hunts",
+    "report": "Report"
   },
   "signIn": {
     "title": "Sign in",
@@ -128,7 +133,8 @@
     "action": {
       "send": "Send",
       "diagnose": "Name the bug",
-      "giveUp": "Give up"
+      "giveUp": "Give up",
+      "hintCost": "{points, plural, =0 {Hint, no cost} one {Hint, minus # point} other {Hint, minus # points}}"
     },
     "giveUpQuestion": "Reveal the bug and end this hunt?",
     "reveal": "Reveal",
@@ -166,7 +172,8 @@
       "DAILY_TURN_QUOTA_REACHED": "Daily limit reached. Back at 00:00 UTC.",
       "SERVICE_UNAVAILABLE": "The student is unavailable right now. Try again in a minute.",
       "DIAGNOSIS_ALREADY_MATCHED": "You already found the bug. Now fix it.",
-      "VALIDATION_FAILED": "This text is too short or too long."
+      "VALIDATION_FAILED": "This text is too short or too long.",
+      "HINT_LIMIT_REACHED": "No hints left for this hunt."
     },
     "outcome": {
       "SPOTTED_AND_FIXED": "You found the bug and fixed it.",
@@ -178,6 +185,25 @@
       "wrongBelief": "What the student believed",
       "whyTempting": "Why it is tempting",
       "correctConception": "The correct idea"
+    },
+    "hints": "Hints",
+    "hintLevel": "Hint {level, number}",
+    "seeDebrief": "See the debrief",
+    "flag": {
+      "open": "Report this reply",
+      "question": "What is wrong with this reply?",
+      "comment": "Comment (optional)",
+      "send": "Send the report",
+      "sent": "Reported. Thank you.",
+      "failed": "The report was not sent. Try again.",
+      "reason": {
+        "BROKE_CHARACTER": "It stopped acting like a student",
+        "REVEALED_MISCONCEPTION": "It said its wrong belief outright",
+        "INCONSISTENT_BELIEF": "It contradicted itself",
+        "WRONG_LANGUAGE": "It answered in the wrong language",
+        "INAPPROPRIATE": "It was inappropriate",
+        "OTHER": "Something else"
+      }
     }
   },
   "reaction": {
@@ -203,5 +229,37 @@
       "REVEALED": "Revealed",
       "EXPIRED": "Expired"
     }
+  },
+  "debrief": {
+    "backToHunt": "Back to the hunt",
+    "conversation": "Your conversation",
+    "noTurns": "No message was exchanged.",
+    "symptom": "The wrong belief showed here",
+    "fixedHere": "Fixed here",
+    "diagnoses": "Your diagnoses",
+    "noDiagnoses": "You did not name the bug.",
+    "attempt": "Try {number, number}",
+    "score": "Score",
+    "find": "Find",
+    "fix": "Fix",
+    "hints": "Hints",
+    "efficiency": "Efficiency",
+    "total": "Total",
+    "points": "{points, number}",
+    "practise": "Practise next",
+    "nothingToPractise": "No gap to work on yet."
+  },
+  "report": {
+    "title": "My report",
+    "filter": "Subject",
+    "allSubjects": "All subjects",
+    "empty": "Play your first hunt to see your gaps.",
+    "MASTERED": "Mastered",
+    "DETECTED_NOT_CORRECTED": "Spotted, not fixed",
+    "BLIND_SPOT": "Blind spot",
+    "timesPlayed": "{count, plural, one {played # time} other {played # times}}",
+    "lastPlayed": "last {date}",
+    "practise": "Practise this topic",
+    "count": "{value, number}"
   }
 }

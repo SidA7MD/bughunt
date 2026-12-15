@@ -20,14 +20,17 @@ class Resolution {
     private final Hunts hunts;
     private final Turns turns;
     private final Diagnoses diagnoses;
+    private final Hints hints;
     private final LearnerResults results;
     private final Feed feed;
     private final JsonMapper json;
 
-    Resolution(Hunts hunts, Turns turns, Diagnoses diagnoses, LearnerResults results, Feed feed, JsonMapper json) {
+    Resolution(Hunts hunts, Turns turns, Diagnoses diagnoses, Hints hints, LearnerResults results, Feed feed,
+            JsonMapper json) {
         this.hunts = hunts;
         this.turns = turns;
         this.diagnoses = diagnoses;
+        this.hints = hints;
         this.results = results;
         this.feed = feed;
         this.json = json;
@@ -49,8 +52,8 @@ class Resolution {
             diagnoses.fail(hunt.pendingJobId(), now);
         }
         boolean solved = "SOLVED".equals(status);
-        Scoring.Score score = Scoring.score(diagnoses.matchedAttempt(hunt.id()), solved, 0, hunt.hintPenalty(),
-                hunt.turnLimit() - turnsUsed);
+        Scoring.Score score = Scoring.score(diagnoses.matchedAttempt(hunt.id()), solved, hints.count(hunt.id()),
+                hunt.hintPenalty(), hunt.turnLimit() - turnsUsed);
         hunts.resolve(hunt.id(), status, outcome, json.writeValueAsString(score), now);
         int version = hunts.lock(hunt.id()).orElseThrow().version();
         boolean counted = !"TRIAL".equals(hunt.mode());

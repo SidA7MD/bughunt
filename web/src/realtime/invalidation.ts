@@ -2,6 +2,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import {
   getGetHuntQueryKey,
   getGetMeQueryKey,
+  getGetMyReportQueryKey,
   getListMyHuntsQueryKey,
   getListTurnsQueryKey,
   type RealtimeEvent,
@@ -9,6 +10,9 @@ import {
 
 /** Prefix of every `listMyHunts` key, whatever its scope. */
 const HUNT_LISTS: QueryKey = getListMyHuntsQueryKey().slice(0, 1);
+
+/** Prefix of every `getMyReport` key, whatever its subject. */
+const REPORTS: QueryKey = getGetMyReportQueryKey().slice(0, 1);
 
 /** Prefix of the diagnosis reads of a hunt (the result card on the hunt screen). */
 export const diagnosisKey = (huntId: string, diagnosisId?: string): QueryKey =>
@@ -33,7 +37,7 @@ const keysFor = (signal: RealtimeEvent): QueryKey[] => {
     case 'hunt.expired':
       return [getGetHuntQueryKey(signal.resourceId), getListTurnsQueryKey(signal.resourceId), HUNT_LISTS];
     case 'report.updated':
-      return [getGetMeQueryKey()];
+      return [REPORTS, getGetMeQueryKey()];
     default:
       return [];
   }

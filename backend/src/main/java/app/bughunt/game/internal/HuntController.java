@@ -11,6 +11,7 @@ import app.bughunt.platform.FieldErrorCode;
 import app.bughunt.platform.FieldViolation;
 import app.bughunt.platform.Idempotency;
 import app.bughunt.platform.StoredResponse;
+import app.bughunt.reporting.LearnerResults;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -32,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Hunts operations of phase 3 (docs/modules/hunts.md section 1). Another account's hunt answers 404, never 403.
+ * Hunts operations (docs/modules/hunts.md section 1). Another account's hunt answers 404, never 403.
  *
  * <p>Before a hunt action, an expired hunt is resolved in its own transaction (system design section 6.5); then the
  * action runs at most once per {@code Idempotency-Key}. Turns and diagnoses are refused at once with 503 while the AI
@@ -47,6 +48,8 @@ class HuntController {
     private static final int PROVIDER_RETRY_SECONDS = 30;
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 50;
+    /** {@code HuntDebrief.recommendedTopicIds} holds at most 5. */
+    private static final int DEBRIEF_TOPICS = 5;
 
     private final HuntActions actions;
     private final HuntQueries queries;
@@ -55,10 +58,11 @@ class HuntController {
     private final Engine engine;
     private final Idempotency idempotency;
     private final Cursors cursors;
+    private final LearnerResults results;
     private final JsonMapper json;
 
     HuntController(HuntActions actions, HuntQueries queries, Expiry expiry, Views views, Engine engine,
-            Idempotency idempotency, Cursors cursors, JsonMapper json) {
+            Idempotency idempotency, Cursors cursors, LearnerResults results, JsonMapper json) {
         this.actions = actions;
         this.queries = queries;
         this.expiry = expiry;
@@ -66,6 +70,7 @@ class HuntController {
         this.engine = engine;
         this.idempotency = idempotency;
         this.cursors = cursors;
+        this.results = results;
         this.json = json;
     }
 
@@ -196,6 +201,47 @@ class HuntController {
         return response.toResponseEntity();
     }
 
+    /** No AI call: served while the provider is down. The hint has no address of its own (read in getHunt). */
+    @PostMapping("/v1/hunts/{huntId}/hints")
+    @Access({Audience.LEARNER, Audience.INSTRUCTOR})
+    ResponseEntity<String> createHint(Caller caller, @PathVariable UUID huntId,
+            @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody HuntActionRequest body) {
+        expiry.resolveIfExpired(huntId);
+        String path = "/v1/hunts/" + huntId + "/hints";
+        StoredResponse response = idempotency.execute(caller.accountId(), key, fingerprint(path, body), () -> {
+            HuntActions.RevealedHint hint = actions.createHint(caller.accountId(), huntId, body.huntVersion());
+            return StoredResponse.of(201, null, json.writeValueAsString(Views.hint(hint)));
+        });
+        return response.toResponseEntity();
+    }
+
+    /** BR-09: only after resolution; an expired hunt is resolved first, so its debrief is ready. */
+    @GetMapping("/v1/hunts/{huntId}/debrief")
+    @Access({Audience.LEARNER, Audience.INSTRUCTOR})
+    ResponseEntity<Views.Debrief> getHuntDebrief(Caller caller, @PathVariable UUID huntId) {
+        expiry.resolveIfExpired(huntId);
+        Hunts.Hunt hunt = queries.hunt(caller.accountId(), huntId);
+        if (!hunt.resolved()) {
+            throw ApiException.of(ErrorCode.HUNT_NOT_RESOLVED);
+        }
+        Views.Debrief debrief = views.debrief(hunt, queries.evaluatedDiagnoses(huntId),
+                results.recommendedTopics(caller.accountId(), DEBRIEF_TOPICS));
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, NO_STORE).body(debrief);
+    }
+
+    /** BR-04 quality loop: the report goes to the administrators' review. Never read back by the learner. */
+    @PostMapping("/v1/hunts/{huntId}/turns/{turnId}/flags")
+    @Access({Audience.LEARNER, Audience.INSTRUCTOR})
+    ResponseEntity<String> flagTurn(Caller caller, @PathVariable UUID huntId, @PathVariable UUID turnId,
+            @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody TurnFlagCreate body) {
+        String path = "/v1/hunts/" + huntId + "/turns/" + turnId + "/flags";
+        StoredResponse response = idempotency.execute(caller.accountId(), key, fingerprint(path, body), () -> {
+            Flags.Flag flag = actions.flagTurn(caller.accountId(), huntId, turnId, body.reason(), body.comment());
+            return StoredResponse.of(201, null, json.writeValueAsString(Views.flag(flag)));
+        });
+        return response.toResponseEntity();
+    }
+
     private void requireEngine() {
         if (!engine.available()) {
             throw ApiException.withRetryAfter(ErrorCode.SERVICE_UNAVAILABLE, PROVIDER_RETRY_SECONDS);
@@ -248,6 +294,13 @@ class HuntController {
     record DiagnosisCreate(
             @NotNull @Min(1) @Max(Integer.MAX_VALUE) Long huntVersion,
             @NotNull @Size(min = 10, max = 500) @Pattern(regexp = TEXT) String statement) {
+    }
+
+    /** {@code TurnFlagCreate}. */
+    record TurnFlagCreate(
+            @NotNull @Pattern(regexp = "^(BROKE_CHARACTER|REVEALED_MISCONCEPTION|INCONSISTENT_BELIEF|WRONG_LANGUAGE"
+                    + "|INAPPROPRIATE|OTHER)$") String reason,
+            @Size(min = 1, max = 500) @Pattern(regexp = TEXT) String comment) {
     }
 
     /** {@code HuntActionRequest}. */

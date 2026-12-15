@@ -7,13 +7,13 @@ The game itself: start a hunt, teach the AI student, name its wrong belief, fix 
 | operationId | Role | Effect |
 | --- | --- | --- |
 | `createHunt` | Learner, instructor | Draws a published misconception, builds the persona, fixes S-01 to S-03 for this hunt |
-| `listMyHunts`, `getHunt` | Owner | State, budgets, hints, `allowedActions`, `version` |
+| `listMyHunts`, `getHunt` | Owner | State, budgets, hints and their cost, `allowedActions`, `version` |
 | `createTurn` | Owner | Queues the student's reply; 202 then `turn.completed` |
 | `listTurns`, `getTurn` | Owner | Conversation |
 | `createDiagnosis` | Owner | Queues the judge's verdict; 202 then `diagnosis.evaluated` |
 | `getDiagnosis` | Owner | Verdict and feedback code |
 | `createHint` | Owner | Next authored hint, at S-06 points |
-| `abandonHunt` | Owner | Reveals and resolves as ABANDONED |
+| `abandonHunt` | Owner | Reveals and resolves: ABANDONED, or SPOTTED_NOT_FIXED from CORRECTING |
 | `getHuntDebrief` | Owner | Misconception, symptom turns, diagnoses, score; 409 before resolution |
 | `flagTurn` | Owner | Reports a bad reply |
 
@@ -46,6 +46,9 @@ Outcome in parentheses. An abandonment in CORRECTING keeps the credit for spotti
 - **No diagnosis in CORRECTING**: `DIAGNOSIS_ALREADY_MATCHED`. Only teaching turns, hints and abandonment.
 - **`allowedActions`** is computed by the server for the caller. The interface shows only these buttons and never recomputes the rule.
 - **Inactivity**: `expiresAt` moves with each turn, diagnosis or hint. A scheduled task resolves hunts past it as `EXPIRED`.
+- **Hints**: a hunt offers at most `hintLimit` hints and never more than its misconception's authored hints (one to three). They are revealed level by level, each at the hunt's penalty (S-06 fixed at creation). A hint changes the hunt: `version` grows. It stays possible while a turn or diagnosis is pending and in CORRECTING.
+- **Order of checks for `createHint`**: ownership (`NOT_FOUND`), status (`HUNT_NOT_ACTIVE`), version (`HUNT_VERSION_MISMATCH`), hints left (`HINT_LIMIT_REACHED`).
+- **Flags**: only a COMPLETED turn can be reported (`TURN_NOT_COMPLETED`), once per learner and turn (`TURN_ALREADY_FLAGGED`), in any hunt state, resolved included.
 - **Order of checks for `createTurn`**: ownership (`NOT_FOUND`), status (`HUNT_NOT_ACTIVE`), version (`HUNT_VERSION_MISMATCH`), pending job (`HUNT_BUSY`), daily quota (`DAILY_TURN_QUOTA_REACHED`), content screening (`MESSAGE_REJECTED`).
 - **Order of checks for `createHunt`**: class membership if `classId` (`NOT_FOUND`), unresolved hunts (`ACTIVE_HUNT_LIMIT_REACHED`), daily quota (`DAILY_HUNT_QUOTA_REACHED`), available misconception (`TOPIC_NOT_AVAILABLE`).
 
@@ -61,6 +64,8 @@ Outcome in parentheses. An abandonment in CORRECTING keeps the credit for spotti
 | Debrief (`symptomTurnNumbers`, correction turn) | 409 | 409 | Yes |
 
 In CORRECTING the learner has already named the belief, yet the authored text stays hidden: it holds `correctConception`, which would hand over the fix.
+
+The debrief lists only evaluated diagnoses (a FAILED one has no verdict). Its `recommendedTopicIds` are the first five of the learner report's (`modules/reports-and-classes.md` section 2), so the debrief and the report never disagree.
 
 ## 5. Scoring (`scoringVersion: 1`)
 

@@ -1,9 +1,6 @@
 package app.bughunt.platform;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.nio.ByteBuffer;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -32,8 +29,8 @@ public class PublicCache {
 
     public ResponseEntity<byte[]> respond(HttpServletRequest request, Object body) {
         byte[] bytes = json.writeValueAsBytes(body);
-        String etag = "\"" + Long.toUnsignedString(fingerprint(bytes)) + "\"";
-        if (matches(request.getHeader(HttpHeaders.IF_NONE_MATCH), etag)) {
+        String etag = ETags.of(bytes);
+        if (ETags.matches(request.getHeader(HttpHeaders.IF_NONE_MATCH), etag)) {
             return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).header(HttpHeaders.CACHE_CONTROL, PUBLIC)
                     .build();
         }
@@ -42,29 +39,5 @@ public class PublicCache {
                 .header(HttpHeaders.CACHE_CONTROL, PUBLIC)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(bytes);
-    }
-
-    private static boolean matches(String ifNoneMatch, String etag) {
-        if (ifNoneMatch == null) {
-            return false;
-        }
-        for (String candidate : ifNoneMatch.split(",")) {
-            String tag = candidate.strip();
-            if (tag.startsWith("W/")) {
-                tag = tag.substring(2);
-            }
-            if (tag.equals("*") || tag.equals(etag)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static long fingerprint(byte[] bytes) {
-        try {
-            return ByteBuffer.wrap(MessageDigest.getInstance("SHA-256").digest(bytes)).getLong();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is required by every Java platform", e);
-        }
     }
 }

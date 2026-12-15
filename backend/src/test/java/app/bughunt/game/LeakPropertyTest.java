@@ -21,7 +21,10 @@ import tools.jackson.databind.JsonNode;
 /**
  * The phase 3 exit criterion on BR-02 (docs/modules/hunts.md section 7): over random hunts driven into every state
  * before resolution, no response body, error body or signal carries any text of the misconception (title, belief,
- * correct conception, why tempting, symptoms, hints).
+ * correct conception, why tempting, symptoms, hints not yet revealed).
+ *
+ * <p>A hint the learner paid for is shown by design (BR-08): its text leaves the secret list once revealed, and it is
+ * itself checked against the other texts, so an authored hint that stated the belief would fail here.
  *
  * <p>The student is scripted to draft the belief itself, word for word, whenever the leak guard is set to block: the
  * blocked draft must never surface either. Seeded, so a failure replays.
@@ -75,10 +78,13 @@ class LeakPropertyTest {
             List<String> diagnosisPaths = new ArrayList<>();
             int steps = 1 + random.nextInt(MAX_STEPS);
             for (int s = 0; s < steps; s++) {
-                step(random.nextInt(8), learner, id, secrets, bodies, diagnosisPaths);
-                assertThat(learner.hunt(id).get("status").asString()).isIn("ACTIVE", "CORRECTING");
+                step(random.nextInt(9), learner, id, secrets, bodies, diagnosisPaths);
+                JsonNode hunt = learner.hunt(id);
+                assertThat(hunt.get("status").asString()).isIn("ACTIVE", "CORRECTING");
                 collect(learner, id, diagnosisPaths, bodies);
-                assertNoSecret(bodies, secrets, "hunt " + h + " after step " + s);
+                List<String> hidden = new ArrayList<>(secrets);
+                hunt.get("hints").forEach(hint -> hidden.remove(hint.get("text").asString()));
+                assertNoSecret(bodies, hidden, "hunt " + h + " after step " + s);
             }
         }
     }
@@ -139,6 +145,10 @@ class LeakPropertyTest {
                     llm.open();
                     llm.reset();
                 }
+            }
+            case 7 -> {
+                bodies.add(learner.hint(id, version).getResponse().getContentAsString());
+                bodies.add(learner.hint(id, version).getResponse().getContentAsString());
             }
             default -> {
                 if (active && attempts < 2) {

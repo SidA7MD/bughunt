@@ -65,13 +65,18 @@
     "HUNT_BUSY": "Attendez d'abord la réponse en cours.",
     "DIAGNOSIS_ALREADY_MATCHED": "Vous avez déjà trouvé l'erreur.",
     "MESSAGE_REJECTED": "Ce message ne peut pas être envoyé.",
-    "DAILY_TURN_QUOTA_REACHED": "Limite de messages du jour atteinte. Retour à 00:00 UTC."
+    "DAILY_TURN_QUOTA_REACHED": "Limite de messages du jour atteinte. Retour à 00:00 UTC.",
+    "HINT_LIMIT_REACHED": "Plus aucun indice pour cette partie.",
+    "HUNT_NOT_RESOLVED": "Le bilan s'ouvre une fois la partie terminée.",
+    "TURN_ALREADY_FLAGGED": "Vous avez déjà signalé cette réponse.",
+    "TURN_NOT_COMPLETED": "Seule une réponse arrivée peut être signalée."
   },
   "nav": {
     "label": "Principal",
     "settings": "Paramètres",
     "play": "Jouer",
-    "hunts": "Mes parties"
+    "hunts": "Mes parties",
+    "report": "Bilan"
   },
   "signIn": {
     "title": "Connexion",
@@ -128,7 +133,8 @@
     "action": {
       "send": "Envoyer",
       "diagnose": "Nommer l'erreur",
-      "giveUp": "Abandonner"
+      "giveUp": "Abandonner",
+      "hintCost": "{points, plural, =0 {Indice, gratuit} one {Indice, moins # point} other {Indice, moins # points}}"
     },
     "giveUpQuestion": "Révéler l'erreur et terminer cette partie ?",
     "reveal": "Révéler",
@@ -166,7 +172,8 @@
       "DAILY_TURN_QUOTA_REACHED": "Limite du jour atteinte. Retour à 00:00 UTC.",
       "SERVICE_UNAVAILABLE": "L'élève n'est pas disponible pour le moment. Réessayez dans une minute.",
       "DIAGNOSIS_ALREADY_MATCHED": "Vous avez déjà trouvé l'erreur. Maintenant, corrigez-la.",
-      "VALIDATION_FAILED": "Ce texte est trop court ou trop long."
+      "VALIDATION_FAILED": "Ce texte est trop court ou trop long.",
+      "HINT_LIMIT_REACHED": "Plus aucun indice pour cette partie."
     },
     "outcome": {
       "SPOTTED_AND_FIXED": "Vous avez trouvé l'erreur et l'avez corrigée.",
@@ -178,6 +185,25 @@
       "wrongBelief": "Ce que l'élève croyait",
       "whyTempting": "Pourquoi c'est tentant",
       "correctConception": "L'idée juste"
+    },
+    "hints": "Indices",
+    "hintLevel": "Indice {level, number}",
+    "seeDebrief": "Voir le bilan",
+    "flag": {
+      "open": "Signaler cette réponse",
+      "question": "Qu'est-ce qui ne va pas dans cette réponse ?",
+      "comment": "Commentaire (facultatif)",
+      "send": "Envoyer le signalement",
+      "sent": "Signalé. Merci.",
+      "failed": "Le signalement n'est pas parti. Réessayez.",
+      "reason": {
+        "BROKE_CHARACTER": "Il ne se comporte plus comme un élève",
+        "REVEALED_MISCONCEPTION": "Il a dit sa croyance erronée telle quelle",
+        "INCONSISTENT_BELIEF": "Il s'est contredit",
+        "WRONG_LANGUAGE": "Il a répondu dans la mauvaise langue",
+        "INAPPROPRIATE": "Il était inapproprié",
+        "OTHER": "Autre chose"
+      }
     }
   },
   "reaction": {
@@ -203,5 +229,37 @@
       "REVEALED": "Révélée",
       "EXPIRED": "Expirée"
     }
+  },
+  "debrief": {
+    "backToHunt": "Retour à la partie",
+    "conversation": "Votre conversation",
+    "noTurns": "Aucun message n'a été échangé.",
+    "symptom": "La croyance erronée s'est montrée ici",
+    "fixedHere": "Corrigée ici",
+    "diagnoses": "Vos diagnostics",
+    "noDiagnoses": "Vous n'avez pas nommé l'erreur.",
+    "attempt": "Essai {number, number}",
+    "score": "Score",
+    "find": "Repérage",
+    "fix": "Correction",
+    "hints": "Indices",
+    "efficiency": "Efficacité",
+    "total": "Total",
+    "points": "{points, number}",
+    "practise": "À travailler ensuite",
+    "nothingToPractise": "Aucune lacune à travailler pour le moment."
+  },
+  "report": {
+    "title": "Mon bilan",
+    "filter": "Matière",
+    "allSubjects": "Toutes les matières",
+    "empty": "Jouez votre première partie pour voir vos lacunes.",
+    "MASTERED": "Maîtrisée",
+    "DETECTED_NOT_CORRECTED": "Repérée, pas corrigée",
+    "BLIND_SPOT": "Angle mort",
+    "timesPlayed": "{count, plural, one {jouée # fois} other {jouée # fois}}",
+    "lastPlayed": "dernière fois le {date}",
+    "practise": "Travailler ce thème",
+    "count": "{value, number}"
   }
 }

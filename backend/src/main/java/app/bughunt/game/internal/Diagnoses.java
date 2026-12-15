@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -61,6 +62,16 @@ class Diagnoses {
                 .param("hunt", huntId)
                 .query(Integer.class)
                 .optional();
+    }
+
+    /** Diagnoses with a verdict, first attempt first: failed and pending ones never reach the debrief. */
+    List<Diagnosis> evaluated(UUID huntId) {
+        return jdbc.sql("SELECT " + COLUMNS + """
+                         FROM game.diagnoses WHERE hunt_id = :hunt AND status = 'EVALUATED' ORDER BY attempt_number
+                        """)
+                .param("hunt", huntId)
+                .query(Diagnoses::diagnosis)
+                .list();
     }
 
     void evaluate(UUID diagnosisId, String verdict, String feedbackCode, Instant now) {

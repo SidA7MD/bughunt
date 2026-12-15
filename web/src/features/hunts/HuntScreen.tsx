@@ -6,10 +6,13 @@ import { ApiError } from '../../api/fetcher';
 import {
   abandonHunt,
   createDiagnosis,
+  createHint,
   createTurn,
+  flagTurn,
   getDiagnosis,
   getGetHuntQueryKey,
   getListTurnsQueryKey,
+  TurnFlagReason,
   type Diagnosis,
   type Hunt,
   type Turn,
@@ -31,6 +34,7 @@ const INLINE = new Set([
   'DAILY_TURN_QUOTA_REACHED',
   'SERVICE_UNAVAILABLE',
   'DIAGNOSIS_ALREADY_MATCHED',
+  'HINT_LIMIT_REACHED',
   'VALIDATION_FAILED',
 ]);
 const POLL_AFTER_MS = 3000;
@@ -85,7 +89,7 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
     if (error instanceof ApiError && INLINE.has(error.code)) {
       setProblem(error.code);
       setFailure(undefined);
-      if (['HUNT_VERSION_MISMATCH', 'HUNT_NOT_ACTIVE', 'HUNT_BUSY'].includes(error.code)) {
+      if (['HUNT_VERSION_MISMATCH', 'HUNT_NOT_ACTIVE', 'HUNT_BUSY', 'HINT_LIMIT_REACHED'].includes(error.code)) {
         await client.invalidateQueries({ queryKey: getGetHuntQueryKey(hunt.id) });
         await client.invalidateQueries({ queryKey: getListTurnsQueryKey(hunt.id) });
       }
@@ -115,7 +119,7 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
       client.setQueryData(getGetHuntQueryKey(hunt.id), {
         ...hunt,
         pendingTurnId: turn.id,
-        allowedActions: ['ABANDON'],
+        allowedActions: whilePending(hunt),
       });
       client.setQueryData<Turn[]>(getListTurnsQueryKey(hunt.id), (old) => [...(old ?? []), turn]);
     },
@@ -138,6 +142,27 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
       setConfirmGiveUp(false);
       client.setQueryData(getGetHuntQueryKey(hunt.id), revealed);
       await client.invalidateQueries({ queryKey: getListTurnsQueryKey(hunt.id) });
+    },
+    onError: refused,
+  });
+
+  const hint = useMutation({
+    mutationFn: async (key: string) => {
+      const response = await createHint(
+        hunt.id,
+        { huntVersion: hunt.version },
+        { headers: { 'Idempotency-Key': key } },
+      );
+      if (response.status !== 201) {
+        throw new ApiError(response.status, 'INTERNAL_ERROR');
+      }
+      return response.data;
+    },
+    onSuccess: async () => {
+      setProblem(undefined);
+      setFailure(undefined);
+      // The hint is read back in the hunt, whose version it changed.
+      await client.invalidateQueries({ queryKey: getGetHuntQueryKey(hunt.id) });
     },
     onError: refused,
   });
@@ -193,6 +218,7 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
               key={turn.id}
               turn={turn}
               hunt={hunt}
+              online={online}
               onResend={
                 allowed.has('SEND_TURN')
                   ? () => {
@@ -231,6 +257,18 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
         <Revealed hunt={hunt} />
       ) : (
         <div className="sticky bottom-0 space-y-3 border-t border-rule bg-paper py-3">
+          {hunt.hints.length > 0 && (
+            <ol aria-label={t('hunt.hints')} className="space-y-2">
+              {hunt.hints.map((revealed) => (
+                <li key={revealed.id} className="rounded-[8px] border border-rule px-3 py-2">
+                  <p className="text-[13px] text-mute">{t('hunt.hintLevel', { level: revealed.level })}</p>
+                  <p dir="auto" lang={revealed.language}>
+                    {revealed.text}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
           <label htmlFor={composerId} className="sr-only">
             {t('hunt.composer')}
           </label>
@@ -269,6 +307,16 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
                 }}
               >
                 {t('hunt.action.diagnose')}
+              </Button>
+            )}
+            {allowed.has('REQUEST_HINT') && (
+              <Button
+                disabled={hint.isPending || !online}
+                onClick={() => {
+                  hint.mutate(crypto.randomUUID());
+                }}
+              >
+                {t('hunt.action.hintCost', { points: hunt.hintPenalty })}
               </Button>
             )}
             {allowed.has('ABANDON') && !confirmGiveUp && (
@@ -321,7 +369,7 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
             client.setQueryData(getGetHuntQueryKey(hunt.id), {
               ...hunt,
               pendingDiagnosisId: diagnosis.id,
-              allowedActions: ['ABANDON'],
+              allowedActions: whilePending(hunt),
             });
             client.setQueryData(diagnosisKey(hunt.id, diagnosis.id), diagnosis);
           }}
@@ -331,6 +379,10 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
     </main>
   );
 };
+
+/** While a turn or diagnosis is pending, only hints and abandonment stay open (docs/modules/hunts.md section 3). */
+const whilePending = (hunt: Hunt): Hunt['allowedActions'] =>
+  hunt.allowedActions.filter((action) => action === 'REQUEST_HINT' || action === 'ABANDON');
 
 /** The status line (frontend guide section 5.3), or the inline reason the last action was refused. */
 const statusKey = (hunt: Hunt, problem: string | undefined, silent: boolean): string => {
@@ -394,7 +446,17 @@ const usePendingPoll = (client: QueryClient, hunt: Hunt): boolean => {
   return pending !== null && silentOn === pending;
 };
 
-const TurnItem = ({ turn, hunt, onResend }: { turn: Turn; hunt: Hunt; onResend: (() => void) | undefined }) => {
+const TurnItem = ({
+  turn,
+  hunt,
+  online,
+  onResend,
+}: {
+  turn: Turn;
+  hunt: Hunt;
+  online: boolean;
+  onResend: (() => void) | undefined;
+}) => {
   const { t } = useTranslation();
   const reply = turn.studentReply;
   return (
@@ -430,6 +492,7 @@ const TurnItem = ({ turn, hunt, onResend }: { turn: Turn; hunt: Hunt; onResend: 
                 {t(`reaction.${reply.reaction}`)}
               </p>
             )}
+            <FlagReply huntId={hunt.id} turnId={turn.id} online={online} />
           </div>
         </li>
       )}
@@ -586,46 +649,149 @@ const DiagnosisSheet = ({
   );
 };
 
-/**
- * A resolved hunt: the outcome and, now that it is allowed (BR-02), the misconception and the score. The full debrief
- * screen comes with getHuntDebrief in phase 4.
- */
+/** A resolved hunt (frontend guide section 5.3): the outcome, the score and one primary button, the debrief. */
 const Revealed = ({ hunt }: { hunt: Hunt }) => {
   const { t } = useTranslation();
-  const m = hunt.misconception;
   return (
     <section className="border-t border-rule py-6">
       <h2 className="font-display text-[20px] font-semibold">{t(`hunt.outcome.${hunt.outcome ?? 'MISSED'}`)}</h2>
-      {m !== null && (
-        <div className="mt-4 rounded-[12px] border border-rule p-4">
-          <p className="flex items-center gap-2 font-semibold" dir="auto" lang={m.language}>
-            <BugMark form="pinned" size={20} />
-            {m.title}
-          </p>
-          <dl className="mt-3 space-y-3" lang={m.language} dir="auto">
-            <div>
-              <dt className="text-[13px] text-mute">{t('hunt.revealed.wrongBelief')}</dt>
-              <dd>{m.wrongBelief}</dd>
-            </div>
-            <div>
-              <dt className="text-[13px] text-mute">{t('hunt.revealed.whyTempting')}</dt>
-              <dd>{m.whyTempting}</dd>
-            </div>
-            <div>
-              <dt className="text-[13px] text-mute">{t('hunt.revealed.correctConception')}</dt>
-              <dd>{m.correctConception}</dd>
-            </div>
-          </dl>
-        </div>
-      )}
-      {hunt.score !== null && <p className="mt-4 font-semibold">{t('hunt.points', { points: hunt.score.points })}</p>}
-      <Link
-        to="/hunts/new"
-        className="mt-6 inline-flex min-h-11 items-center rounded-[8px] bg-ink px-4 font-medium text-paper"
-      >
-        {t('hunt.playAgain')}
-      </Link>
+      {hunt.score !== null && <p className="mt-2 font-semibold">{t('hunt.points', { points: hunt.score.points })}</p>}
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link
+          to="/hunts/$huntId/debrief"
+          params={{ huntId: hunt.id }}
+          className="inline-flex min-h-11 items-center rounded-[8px] border border-ink bg-ink px-4 font-medium text-paper hover:opacity-90"
+        >
+          {t('hunt.seeDebrief')}
+        </Link>
+        <Link
+          to="/hunts/new"
+          className="inline-flex min-h-11 items-center rounded-[8px] border border-rule px-4 font-medium hover:bg-wash"
+        >
+          {t('hunt.playAgain')}
+        </Link>
+      </div>
     </section>
+  );
+};
+
+/**
+ * Report a bad reply (BR-04): one reason, an optional comment, asked inline. A report is never read back, so the
+ * screen remembers it was sent; TURN_ALREADY_FLAGGED means the same.
+ */
+const FlagReply = ({ huntId, turnId, online }: { huntId: string; turnId: string; online: boolean }) => {
+  const { t } = useTranslation();
+  const groupId = useId();
+  const commentId = useId();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<TurnFlagReason | undefined>(undefined);
+  const [comment, setComment] = useState('');
+  const [key, setKey] = useState<string | undefined>(undefined);
+  const flag = useMutation({
+    mutationFn: async (idempotencyKey: string) => {
+      if (reason === undefined) {
+        throw new ApiError(400, 'VALIDATION_FAILED');
+      }
+      const trimmed = comment.trim();
+      const response = await flagTurn(
+        huntId,
+        turnId,
+        { reason, comment: trimmed === '' ? null : trimmed },
+        { headers: { 'Idempotency-Key': idempotencyKey } },
+      );
+      if (response.status !== 201) {
+        throw new ApiError(response.status, 'INTERNAL_ERROR');
+      }
+      return response.data;
+    },
+  });
+  const reported = flag.isSuccess || (flag.error instanceof ApiError && flag.error.code === 'TURN_ALREADY_FLAGGED');
+
+  if (reported) {
+    return <p className="mt-2 text-[13px] text-mute">{t('hunt.flag.sent')}</p>;
+  }
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="mt-1 min-h-8 text-[13px] text-mute underline underline-offset-2"
+        onClick={() => {
+          setOpen(true);
+          setKey(crypto.randomUUID());
+        }}
+      >
+        {t('hunt.flag.open')}
+      </button>
+    );
+  }
+  return (
+    <fieldset aria-labelledby={groupId} className="mt-3 rounded-[12px] border border-rule bg-paper p-4">
+      <legend id={groupId} className="font-semibold">
+        {t('hunt.flag.question')}
+      </legend>
+      <div className="mt-2 space-y-1">
+        {Object.values(TurnFlagReason).map((value) => (
+          <label key={value} className="flex min-h-11 items-center gap-2">
+            <input
+              type="radio"
+              name={groupId}
+              value={value}
+              checked={reason === value}
+              onChange={() => {
+                setReason(value);
+              }}
+            />
+            {t(`hunt.flag.reason.${value}`)}
+          </label>
+        ))}
+      </div>
+      <label htmlFor={commentId} className="mt-2 block text-[13px] text-mute">
+        {t('hunt.flag.comment')}
+      </label>
+      <textarea
+        id={commentId}
+        dir="auto"
+        rows={2}
+        maxLength={500}
+        value={comment}
+        onChange={(event) => {
+          setComment(event.target.value);
+        }}
+        className="mt-1 block w-full rounded-[8px] border border-rule bg-paper px-3 py-2 text-ink"
+      />
+      {flag.isError && (
+        <p role="alert" className="mt-2 flex items-center gap-2 text-[13px] font-semibold">
+          <span aria-hidden="true">!</span>
+          {t(
+            flag.error instanceof ApiError && flag.error.code === 'TURN_NOT_COMPLETED'
+              ? 'errors.TURN_NOT_COMPLETED'
+              : 'hunt.flag.failed',
+          )}
+        </p>
+      )}
+      <div className="mt-3 flex gap-2">
+        <Button
+          variant="primary"
+          disabled={reason === undefined || !online || flag.isPending || key === undefined}
+          onClick={() => {
+            if (key !== undefined) {
+              flag.mutate(key);
+            }
+          }}
+        >
+          {t('hunt.flag.send')}
+        </Button>
+        <Button
+          onClick={() => {
+            setOpen(false);
+            setReason(undefined);
+            setComment('');
+          }}
+        >
+          {t('hunt.cancel')}
+        </Button>
+      </div>
+    </fieldset>
   );
 };
 

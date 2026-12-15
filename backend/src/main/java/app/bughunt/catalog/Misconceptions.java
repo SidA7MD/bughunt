@@ -26,6 +26,12 @@ public interface Misconceptions {
     /** Topic references for hunt responses, active or not: a hunt outlives the deactivation of its topic. */
     Map<UUID, TopicSummary> topics(Collection<UUID> topicIds);
 
+    /**
+     * Title, topic and tags of misconceptions already met, for the learner report: never the belief or its fix.
+     * Unknown ids are absent from the map.
+     */
+    Map<UUID, Summary> summaries(Collection<UUID> misconceptionIds);
+
     record Misconception(UUID id, UUID topicId, String language, String difficulty, String title, String wrongBelief,
             String correctConception, String whyTempting, List<String> symptoms, List<String> conceptTags,
             String sourceKind, String courseLabel, List<Hint> hints) {
@@ -38,6 +44,13 @@ public interface Misconceptions {
     }
 
     record Hint(int level, String text) {
+    }
+
+    record Summary(UUID id, UUID topicId, String title, List<String> conceptTags) {
+
+        public Summary {
+            conceptTags = List.copyOf(conceptTags);
+        }
     }
 
     /** {@code TopicSummary} of the contract. */

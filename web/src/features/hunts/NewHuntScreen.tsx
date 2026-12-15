@@ -20,19 +20,36 @@ type Choice = { subjectId?: string; topic?: Topic; difficulty?: Difficulty; lang
 /**
  * `/hunts/new` (frontend guide section 6.1): subject, topic, difficulty and language on one page. Only difficulties
  * and languages with a published misconception are offered. The idempotency key is created on the tap.
+ *
+ * "Practise this topic" (report, debrief) opens it with the subject and topic already chosen.
  */
-export const NewHuntScreen = () => {
+export const NewHuntScreen = ({
+  subjectId,
+  topicId,
+}: { subjectId?: string | undefined; topicId?: string | undefined } = {}) => {
   const { t, i18n } = useTranslation();
   const online = useOnline();
   const navigate = useNavigate();
   const client = useQueryClient();
-  const [choice, setChoice] = useState<Choice>({});
+  const [picked, setPicked] = useState<Choice>(subjectId === undefined ? {} : { subjectId });
+  // The topic asked for in the address, until the learner picks something themselves.
+  const [preselect, setPreselect] = useState(topicId);
   const [codeSwitching, setCodeSwitching] = useState(false);
   const subjects = useQuery(subjectsQuery);
   const topics = useQuery({
-    ...topicsQuery(choice.subjectId ?? ''),
-    enabled: choice.subjectId !== undefined,
+    ...topicsQuery(picked.subjectId ?? ''),
+    enabled: picked.subjectId !== undefined,
   });
+  const playable = (topics.data?.items ?? []).filter((topic) => topic.availableDifficulties.length > 0);
+  const preselected =
+    preselect === undefined || picked.topic !== undefined
+      ? undefined
+      : playable.find((topic) => topic.id === preselect);
+  const choice: Choice = preselected === undefined ? picked : { ...picked, topic: preselected };
+  const setChoice = (next: Choice) => {
+    setPreselect(undefined);
+    setPicked(next);
+  };
 
   const start = useMutation({
     mutationFn: async ({ key, topic, difficulty, language }: Required<Omit<Choice, 'subjectId'>> & { key: string }) => {
@@ -52,7 +69,6 @@ export const NewHuntScreen = () => {
   });
 
   const ready = choice.topic !== undefined && choice.difficulty !== undefined && choice.language !== undefined;
-  const playable = (topics.data?.items ?? []).filter((topic) => topic.availableDifficulties.length > 0);
 
   return (
     <main className="mx-auto w-full max-w-[720px] px-4 py-12">

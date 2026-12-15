@@ -65,13 +65,18 @@
     "HUNT_BUSY": "انتظر الرد الحالي أولًا.",
     "DIAGNOSIS_ALREADY_MATCHED": "وجدت الخطأ بالفعل.",
     "MESSAGE_REJECTED": "لا يمكن إرسال هذه الرسالة.",
-    "DAILY_TURN_QUOTA_REACHED": "بلغت الحد اليومي من الرسائل. تعود عند 00:00 بالتوقيت العالمي."
+    "DAILY_TURN_QUOTA_REACHED": "بلغت الحد اليومي من الرسائل. تعود عند 00:00 بالتوقيت العالمي.",
+    "HINT_LIMIT_REACHED": "لم يبق أي تلميح لهذه الجولة.",
+    "HUNT_NOT_RESOLVED": "تُفتح الحصيلة بعد انتهاء الجولة.",
+    "TURN_ALREADY_FLAGGED": "سبق أن أبلغت عن هذا الرد.",
+    "TURN_NOT_COMPLETED": "لا يمكن الإبلاغ إلا عن رد وصل."
   },
   "nav": {
     "label": "الرئيسية",
     "settings": "الإعدادات",
     "play": "العب",
-    "hunts": "جولاتي"
+    "hunts": "جولاتي",
+    "report": "تقريري"
   },
   "signIn": {
     "title": "تسجيل الدخول",
@@ -128,7 +133,8 @@
     "action": {
       "send": "أرسل",
       "diagnose": "سمِّ الخطأ",
-      "giveUp": "استسلم"
+      "giveUp": "استسلم",
+      "hintCost": "{points, plural, zero {تلميح، بلا نقاط} one {تلميح، ناقص نقطة واحدة} two {تلميح، ناقص نقطتين} few {تلميح، ناقص # نقاط} many {تلميح، ناقص # نقطة} other {تلميح، ناقص # نقطة}}"
     },
     "giveUpQuestion": "هل تكشف الخطأ وتنهي هذه الجولة؟",
     "reveal": "اكشف",
@@ -166,7 +172,8 @@
       "DAILY_TURN_QUOTA_REACHED": "بلغت الحد اليومي. تعود عند 00:00 بالتوقيت العالمي.",
       "SERVICE_UNAVAILABLE": "الطالب غير متاح الآن. حاول بعد دقيقة.",
       "DIAGNOSIS_ALREADY_MATCHED": "وجدت الخطأ بالفعل. الآن صحّحه.",
-      "VALIDATION_FAILED": "هذا النص قصير جدًا أو طويل جدًا."
+      "VALIDATION_FAILED": "هذا النص قصير جدًا أو طويل جدًا.",
+      "HINT_LIMIT_REACHED": "لم يبق أي تلميح لهذه الجولة."
     },
     "outcome": {
       "SPOTTED_AND_FIXED": "وجدت الخطأ وصحّحته.",
@@ -178,6 +185,25 @@
       "wrongBelief": "ما كان يعتقده الطالب",
       "whyTempting": "لماذا يبدو مقنعًا",
       "correctConception": "الفكرة الصحيحة"
+    },
+    "hints": "التلميحات",
+    "hintLevel": "تلميح {level, number}",
+    "seeDebrief": "عرض الحصيلة",
+    "flag": {
+      "open": "الإبلاغ عن هذا الرد",
+      "question": "ما المشكلة في هذا الرد؟",
+      "comment": "تعليق (اختياري)",
+      "send": "إرسال البلاغ",
+      "sent": "تم الإبلاغ. شكرًا.",
+      "failed": "لم يُرسل البلاغ. حاول مرة أخرى.",
+      "reason": {
+        "BROKE_CHARACTER": "توقف عن التصرف كطالب",
+        "REVEALED_MISCONCEPTION": "صرّح بمعتقده الخاطئ مباشرة",
+        "INCONSISTENT_BELIEF": "ناقض نفسه",
+        "WRONG_LANGUAGE": "أجاب بلغة غير مناسبة",
+        "INAPPROPRIATE": "كان غير لائق",
+        "OTHER": "شيء آخر"
+      }
     }
   },
   "reaction": {
@@ -203,5 +229,37 @@
       "REVEALED": "مكشوفة",
       "EXPIRED": "منتهية"
     }
+  },
+  "debrief": {
+    "backToHunt": "العودة إلى الجولة",
+    "conversation": "محادثتك",
+    "noTurns": "لم يتم تبادل أي رسالة.",
+    "symptom": "ظهر المعتقد الخاطئ هنا",
+    "fixedHere": "صُحّح هنا",
+    "diagnoses": "تشخيصاتك",
+    "noDiagnoses": "لم تسمِّ الخطأ.",
+    "attempt": "المحاولة {number, number}",
+    "score": "النتيجة",
+    "find": "الاكتشاف",
+    "fix": "التصحيح",
+    "hints": "التلميحات",
+    "efficiency": "الفعالية",
+    "total": "المجموع",
+    "points": "{points, number}",
+    "practise": "للتدرّب لاحقًا",
+    "nothingToPractise": "لا توجد ثغرة للعمل عليها بعد."
+  },
+  "report": {
+    "title": "تقريري",
+    "filter": "المادة",
+    "allSubjects": "كل المواد",
+    "empty": "العب جولتك الأولى لترى ثغراتك.",
+    "MASTERED": "متقَن",
+    "DETECTED_NOT_CORRECTED": "اكتُشف ولم يُصحَّح",
+    "BLIND_SPOT": "نقطة عمياء",
+    "timesPlayed": "{count, plural, zero {لم يُلعب} one {لُعب مرة واحدة} two {لُعب مرتين} few {لُعب # مرات} many {لُعب # مرة} other {لُعب # مرة}}",
+    "lastPlayed": "آخر مرة {date}",
+    "practise": "تدرّب على هذا الموضوع",
+    "count": "{value, number}"
   }
 }
