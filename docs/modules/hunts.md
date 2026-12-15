@@ -7,13 +7,13 @@ The game itself: start a hunt, teach the AI student, name its wrong belief, fix 
 | operationId | Role | Effect |
 | --- | --- | --- |
 | `createHunt` | Learner, instructor | Draws a published misconception, builds the persona, fixes S-01 to S-03 for this hunt |
-| `listMyHunts`, `getHunt` | Owner | State, budgets, hints, `allowedActions`, `version` |
+| `listMyHunts`, `getHunt` | Owner | State, budgets, hints and their cost, `allowedActions`, `version` |
 | `createTurn` | Owner | Queues the student's reply; 202 then `turn.completed` |
 | `listTurns`, `getTurn` | Owner | Conversation |
 | `createDiagnosis` | Owner | Queues the judge's verdict; 202 then `diagnosis.evaluated` |
 | `getDiagnosis` | Owner | Verdict and feedback code |
 | `createHint` | Owner | Next authored hint, at S-06 points |
-| `abandonHunt` | Owner | Reveals and resolves as ABANDONED |
+| `abandonHunt` | Owner | Reveals and resolves: ABANDONED, or SPOTTED_NOT_FIXED from CORRECTING |
 | `getHuntDebrief` | Owner | Misconception, symptom turns, diagnoses, score; 409 before resolution |
 | `flagTurn` | Owner | Reports a bad reply |
 

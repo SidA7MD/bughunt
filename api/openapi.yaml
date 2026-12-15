@@ -1172,6 +1172,7 @@ paths:
                 diagnosisAttemptLimit: 3
                 hints: []
                 hintLimit: 3
+                hintPenalty: 10
                 pendingTurnId: null
                 pendingDiagnosisId: null
                 allowedActions:
@@ -1403,6 +1404,7 @@ paths:
                 diagnosisAttemptLimit: 3
                 hints: []
                 hintLimit: 3
+                hintPenalty: 10
                 pendingTurnId: null
                 pendingDiagnosisId: null
                 allowedActions:
@@ -1989,8 +1991,8 @@ paths:
       tags:
       - Hunts
       summary: Give up and reveal
-      description: Resolves the hunt as REVEALED with outcome ABANDONED, discards any pending evaluation and returns the hunt with the
-        misconception.
+      description: 'Resolves the hunt as REVEALED, discards any pending evaluation and returns the hunt with the misconception. Outcome
+        ABANDONED from ACTIVE; from CORRECTING the learner already named the belief and keeps that credit: SPOTTED_NOT_FIXED.'
       security:
       - bearerAuth: []
       parameters:
@@ -2050,6 +2052,7 @@ paths:
                 diagnosisAttemptLimit: 3
                 hints: []
                 hintLimit: 3
+                hintPenalty: 10
                 pendingTurnId: null
                 pendingDiagnosisId: null
                 allowedActions: []
@@ -4155,6 +4158,7 @@ paths:
                 diagnosisAttemptLimit: 3
                 hints: []
                 hintLimit: 3
+                hintPenalty: 10
                 pendingTurnId: null
                 pendingDiagnosisId: null
                 allowedActions:
@@ -6681,6 +6685,7 @@ components:
       - diagnosisAttemptLimit
       - hints
       - hintLimit
+      - hintPenalty
       - pendingTurnId
       - pendingDiagnosisId
       - allowedActions
@@ -6753,6 +6758,12 @@ components:
           minimum: 0
           maximum: 5
           description: S-03, fixed at creation.
+        hintPenalty:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100
+          description: S-06, fixed at creation. Points each hint costs; shown before a hint is revealed.
         pendingTurnId:
           type:
           - string
