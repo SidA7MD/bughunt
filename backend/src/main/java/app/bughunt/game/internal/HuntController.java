@@ -88,6 +88,22 @@ class HuntController {
         return response.toResponseEntity();
     }
 
+    /** BR-13: the author plays their misconception as a TRIAL hunt, read afterwards like any hunt. */
+    @PostMapping("/v1/instructor/misconceptions/{misconceptionId}/trial-hunts")
+    @Access(Audience.INSTRUCTOR)
+    ResponseEntity<String> createTrialHunt(Caller caller, @PathVariable UUID misconceptionId,
+            @RequestHeader("Idempotency-Key") UUID key, @Valid @RequestBody HuntCreate body) {
+        HuntCreate request = new HuntCreate(body.topicId(), body.language(), Boolean.TRUE.equals(body.codeSwitching()),
+                body.difficulty(), body.classId());
+        String path = "/v1/instructor/misconceptions/" + misconceptionId + "/trial-hunts";
+        StoredResponse response = idempotency.execute(caller.accountId(), key, fingerprint(path, request), () -> {
+            Hunts.Hunt hunt = actions.createTrialHunt(caller.accountId(), misconceptionId, request.topicId(),
+                    request.language(), request.codeSwitching(), request.difficulty(), request.classId());
+            return StoredResponse.of(201, "/v1/hunts/" + hunt.id(), json.writeValueAsString(views.hunt(hunt)));
+        });
+        return response.toResponseEntity();
+    }
+
     @GetMapping("/v1/hunts")
     @Access({Audience.LEARNER, Audience.INSTRUCTOR})
     ResponseEntity<Views.Page<Views.HuntSummary>> listMyHunts(Caller caller,

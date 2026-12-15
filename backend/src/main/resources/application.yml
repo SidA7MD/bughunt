@@ -26,7 +26,7 @@ server:
 bughunt:
   database:
     # One schema per module, one migration sequence each (docs/08-data-model.md).
-    schemas: platform, admin, catalog, identity, realtime, reporting, game
+    schemas: platform, admin, catalog, identity, realtime, reporting, classes, game
   platform:
     # Signs page cursors (docs/01-conventions.md section 8). Generate it with: java backend/tools/GenerateKeys.java
     cursor-key: ${BUGHUNT_PLATFORM_CURSOR_KEY:}

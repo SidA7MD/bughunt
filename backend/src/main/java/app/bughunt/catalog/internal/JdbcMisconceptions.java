@@ -53,7 +53,7 @@ class JdbcMisconceptions implements Misconceptions {
                 .list();
         return jdbc.sql("""
                         SELECT id, topic_id, language, difficulty, title, wrong_belief, correct_conception, why_tempting,
-                               symptoms, concept_tags, source_kind, course_label
+                               symptoms, concept_tags, source_kind, course_label, status, author_id
                         FROM catalog.misconceptions
                         WHERE id = :id
                         """)
@@ -71,7 +71,9 @@ class JdbcMisconceptions implements Misconceptions {
                         strings(rs.getArray("concept_tags")),
                         rs.getString("source_kind"),
                         rs.getString("course_label"),
-                        hints))
+                        hints,
+                        rs.getString("status"),
+                        rs.getObject("author_id", UUID.class)))
                 .optional();
     }
 

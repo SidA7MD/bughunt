@@ -3,10 +3,13 @@ package app.bughunt.game.internal;
 import app.bughunt.admin.GameSettings;
 import app.bughunt.admin.Settings;
 import app.bughunt.catalog.Misconceptions;
+import app.bughunt.classes.ClassMemberships;
 import app.bughunt.engine.Engine;
 import app.bughunt.identity.Administrators;
 import app.bughunt.platform.ApiException;
 import app.bughunt.platform.ErrorCode;
+import app.bughunt.platform.FieldErrorCode;
+import app.bughunt.platform.FieldViolation;
 import app.bughunt.platform.Ids;
 import app.bughunt.platform.Outbox;
 import app.bughunt.realtime.EventType;
@@ -19,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +56,7 @@ class HuntActions {
     private final Engine engine;
     private final Outbox outbox;
     private final Personas personas;
+    private final ClassMemberships classes;
     private final Administrators administrators;
     private final Feed feed;
     private final Ids ids;
@@ -61,7 +66,8 @@ class HuntActions {
 
     HuntActions(Hunts hunts, Turns turns, Diagnoses diagnoses, Hints hints, Flags flags, Resolution resolution,
             Misconceptions misconceptions, Settings settings, Engine engine, Outbox outbox, Personas personas,
-            Administrators administrators, Feed feed, Ids ids, JdbcClient jdbc, Clock clock) {
+            ClassMemberships classes, Administrators administrators, Feed feed, Ids ids, JdbcClient jdbc,
+            Clock clock) {
         this.hunts = hunts;
         this.turns = turns;
         this.diagnoses = diagnoses;
@@ -73,6 +79,7 @@ class HuntActions {
         this.engine = engine;
         this.outbox = outbox;
         this.personas = personas;
+        this.classes = classes;
         this.administrators = administrators;
         this.feed = feed;
         this.ids = ids;
@@ -82,16 +89,72 @@ class HuntActions {
 
     /**
      * createHunt. The learner's quota row is locked first: two hunts started at once by the same learner are checked
-     * one after the other against S-09 and S-05.
+     * one after the other against S-09 and S-05. With a class id the hunt is a CLASS hunt and counts for that class;
+     * a class the learner is not a member of does not exist for them.
      */
     Hunts.Hunt createHunt(UUID learnerId, UUID topicId, String language, boolean codeSwitching,
             String difficulty, UUID classId) {
         inTransaction();
-        if (classId != null) {
-            // Classes arrive in phase 5: until then no account is a member of any class.
+        if (classId != null && !classes.isMember(classId, learnerId)) {
             throw ApiException.of(ErrorCode.NOT_FOUND);
         }
         Instant now = clock.instant();
+        GameSettings limits = checkStartLimits(learnerId, now);
+        List<UUID> candidates = misconceptions.drawable(topicId, language, difficulty);
+        if (candidates.isEmpty()) {
+            throw ApiException.of(ErrorCode.TOPIC_NOT_AVAILABLE);
+        }
+        return start(learnerId, draw(learnerId, candidates), topicId, language, codeSwitching, difficulty,
+                classId == null ? "PRACTICE" : "CLASS", classId, limits, now);
+    }
+
+    /**
+     * createTrialHunt: the author plays their own misconception, whatever its status, under the same rules and
+     * limits, never counted (BR-13). Its topic and difficulty must be the misconception's; it has no class. The
+     * misconception must be complete as for a submission, so that the hunt can be judged and revealed.
+     */
+    Hunts.Hunt createTrialHunt(UUID authorId, UUID misconceptionId, UUID topicId, String language,
+            boolean codeSwitching, String difficulty, UUID classId) {
+        inTransaction();
+        Misconceptions.Misconception m = misconceptions.find(misconceptionId)
+                .filter(found -> authorId.equals(found.authorId()))
+                .orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        List<FieldViolation> errors = new ArrayList<>();
+        if (!m.topicId().equals(topicId)) {
+            errors.add(new FieldViolation("topicId", FieldErrorCode.NOT_ALLOWED));
+        }
+        if (!m.difficulty().equals(difficulty)) {
+            errors.add(new FieldViolation("difficulty", FieldErrorCode.NOT_ALLOWED));
+        }
+        if (classId != null) {
+            errors.add(new FieldViolation("classId", FieldErrorCode.NOT_ALLOWED));
+        }
+        if (!errors.isEmpty()) {
+            throw ApiException.withErrors(ErrorCode.VALIDATION_FAILED, errors);
+        }
+        List<FieldViolation> missing = new ArrayList<>();
+        if (m.correctConception() == null) {
+            missing.add(new FieldViolation("correctConception", FieldErrorCode.REQUIRED));
+        }
+        if (m.whyTempting() == null) {
+            missing.add(new FieldViolation("whyTempting", FieldErrorCode.REQUIRED));
+        }
+        if (m.symptoms().isEmpty()) {
+            missing.add(new FieldViolation("symptoms", FieldErrorCode.REQUIRED));
+        }
+        if (m.hints().isEmpty()) {
+            missing.add(new FieldViolation("hints", FieldErrorCode.REQUIRED));
+        }
+        if (!missing.isEmpty()) {
+            throw ApiException.withErrors(ErrorCode.MISCONCEPTION_INCOMPLETE, missing);
+        }
+        Instant now = clock.instant();
+        GameSettings limits = checkStartLimits(authorId, now);
+        return start(authorId, m.id(), topicId, language, codeSwitching, difficulty, "TRIAL", null, limits, now);
+    }
+
+    /** Unresolved hunts (S-09), then hunts started today (S-05), with the learner's quota row locked. */
+    private GameSettings checkStartLimits(UUID learnerId, Instant now) {
         GameSettings limits = settings.current();
         int huntsStarted = lockQuota(learnerId, now).huntsStarted();
         if (hunts.countUnresolved(learnerId) >= limits.maxActiveHunts()) {
@@ -100,14 +163,15 @@ class HuntActions {
         if (huntsStarted >= limits.dailyHuntQuota()) {
             throw ApiException.withRetryAfter(ErrorCode.DAILY_HUNT_QUOTA_REACHED, secondsToMidnight(now));
         }
-        List<UUID> candidates = misconceptions.drawable(topicId, language, difficulty);
-        if (candidates.isEmpty()) {
-            throw ApiException.of(ErrorCode.TOPIC_NOT_AVAILABLE);
-        }
-        UUID misconceptionId = draw(learnerId, candidates);
+        return limits;
+    }
+
+    /** A new hunt with the limits of now, fixed for its whole life, and one more hunt counted today. */
+    private Hunts.Hunt start(UUID learnerId, UUID misconceptionId, UUID topicId, String language,
+            boolean codeSwitching, String difficulty, String mode, UUID classId, GameSettings limits, Instant now) {
         Personas.Persona persona = personas.next(language);
         Hunts.Hunt hunt = new Hunts.Hunt(ids.next(), learnerId, misconceptionId, topicId, language, codeSwitching,
-                difficulty, "PRACTICE", null, "ACTIVE", null, persona.displayName(), persona.avatarKey(), 0,
+                difficulty, mode, classId, "ACTIVE", null, persona.displayName(), persona.avatarKey(), 0,
                 limits.turnLimit(), 0, limits.diagnosisAttemptLimit(), limits.hintLimit(), limits.hintPenaltyPoints(),
                 null, null, null, List.of(), null, now, now, now,
                 now.plus(Duration.ofMinutes(limits.inactivityExpiryMinutes())), null, 1);
