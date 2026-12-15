@@ -134,8 +134,7 @@
       "send": "Envoyer",
       "diagnose": "Nommer l'erreur",
       "giveUp": "Abandonner",
-      "hintCosts": "Indice, coûte des points",
-      "hintCost": "{points, plural, one {Indice, moins # point} other {Indice, moins # points}}"
+      "hintCost": "{points, plural, =0 {Indice, gratuit} one {Indice, moins # point} other {Indice, moins # points}}"
     },
     "giveUpQuestion": "Révéler l'erreur et terminer cette partie ?",
     "reveal": "Révéler",

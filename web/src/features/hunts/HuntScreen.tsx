@@ -167,9 +167,6 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
     onError: refused,
   });
 
-  // The cost is known once a hint was taken: every hint of a hunt costs the same (S-06 fixed at creation).
-  const hintCost = hunt.hints[0]?.pointsCost;
-
   const submit = (message: string) => {
     const trimmed = message.trim();
     if (trimmed !== '' && allowed.has('SEND_TURN') && online && !send.isPending) {
@@ -319,7 +316,7 @@ const HuntView = ({ hunt, turns, online }: { hunt: Hunt; turns: Turn[]; online: 
                   hint.mutate(crypto.randomUUID());
                 }}
               >
-                {hintCost === undefined ? t('hunt.action.hintCosts') : t('hunt.action.hintCost', { points: hintCost })}
+                {t('hunt.action.hintCost', { points: hunt.hintPenalty })}
               </Button>
             )}
             {allowed.has('ABANDON') && !confirmGiveUp && (

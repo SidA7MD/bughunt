@@ -29,6 +29,7 @@ const hunt = (changes: object = {}) => ({
   diagnosisAttemptLimit: 3,
   hints: [],
   hintLimit: 3,
+  hintPenalty: 10,
   pendingTurnId: null,
   pendingDiagnosisId: null,
   allowedActions: ['SEND_TURN', 'SUBMIT_DIAGNOSIS', 'ABANDON'],
@@ -205,7 +206,7 @@ describe('HuntScreen', () => {
     expect(screen.queryByRole('button', { name: /^Hint/ })).not.toBeInTheDocument();
   });
 
-  it('shows a hint only when allowed, with its cost once known, and keeps revealed hints in view', async () => {
+  it('shows a hint only when allowed, with its cost, and keeps revealed hints in view', async () => {
     const revealed = {
       id: '0194b1c2-6071-7c94-8f07-0718293a4b01',
       level: 1,
@@ -227,7 +228,7 @@ describe('HuntScreen', () => {
     });
     renderRoute(() => <HuntScreen huntId={HUNT_ID} />);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Hint, costs points' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Hint, minus 10 points' }));
 
     expect(await screen.findByText(revealed.text)).toBeInTheDocument();
     expect(screen.getByText('Hint 1')).toBeInTheDocument();

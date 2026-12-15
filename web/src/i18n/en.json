@@ -134,8 +134,7 @@
       "send": "Send",
       "diagnose": "Name the bug",
       "giveUp": "Give up",
-      "hintCosts": "Hint, costs points",
-      "hintCost": "{points, plural, one {Hint, minus # point} other {Hint, minus # points}}"
+      "hintCost": "{points, plural, =0 {Hint, no cost} one {Hint, minus # point} other {Hint, minus # points}}"
     },
     "giveUpQuestion": "Reveal the bug and end this hunt?",
     "reveal": "Reveal",
