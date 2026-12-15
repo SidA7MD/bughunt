@@ -56,7 +56,7 @@ class Views {
         return new Hunt(row.id(), topic, row.language(), row.codeSwitching(), row.difficulty(), row.mode(),
                 row.classId(), row.status(), new Persona(row.personaName(), row.personaAvatar()), row.turnCount(),
                 row.turnLimit(), row.diagnosisAttemptsUsed(), row.diagnosisAttemptLimit(), revealedHints,
-                row.hintLimit(), "TURN".equals(row.pendingJobKind()) ? row.pendingJobId() : null,
+                row.hintLimit(), row.hintPenalty(), "TURN".equals(row.pendingJobKind()) ? row.pendingJobId() : null,
                 "DIAGNOSIS".equals(row.pendingJobKind()) ? row.pendingJobId() : null,
                 allowedActions(row, hintLeft), row.outcome(), score, revealed, time(row.createdAt()),
                 time(row.updatedAt()), time(row.lastActivityAt()), row.resolved() ? null : time(row.expiresAt()),
@@ -166,7 +166,7 @@ class Views {
 
     record Hunt(UUID id, Misconceptions.TopicSummary topic, String language, boolean codeSwitching, String difficulty,
             String mode, UUID classId, String status, Persona student, int turnCount, int turnLimit,
-            int diagnosisAttemptsUsed, int diagnosisAttemptLimit, List<Hint> hints, int hintLimit,
+            int diagnosisAttemptsUsed, int diagnosisAttemptLimit, List<Hint> hints, int hintLimit, int hintPenalty,
             UUID pendingTurnId, UUID pendingDiagnosisId, List<String> allowedActions, String outcome,
             Scoring.Score score, Revealed misconception, String createdAt, String updatedAt, String lastActivityAt,
             String expiresAt, String resolvedAt, int version) {

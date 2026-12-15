@@ -52,6 +52,7 @@ class HintDebriefFlagApiTest {
         String id = created.get("id").asString();
         assertThat(strings(created.get("allowedActions")))
                 .containsExactly("SEND_TURN", "SUBMIT_DIAGNOSIS", "REQUEST_HINT", "ABANDON");
+        assertThat(created.get("hintPenalty").asInt()).isEqualTo(10);
         setSetting("S-06", 25);
         try {
             MvcResult first = learner.hint(id, created.get("version").asLong());
@@ -74,6 +75,7 @@ class HintDebriefFlagApiTest {
         ContractSchemas.assertMatches("Hunt", huntBody);
         JsonNode hunt = Api.json(huntBody);
         assertThat(hunt.get("version").asLong()).isEqualTo(created.get("version").asLong() + 1);
+        assertThat(hunt.get("hintPenalty").asInt()).isEqualTo(10);
         assertThat(Instant.parse(hunt.get("expiresAt").asString()))
                 .isAfterOrEqualTo(Instant.parse(created.get("expiresAt").asString()));
         assertThat(hunt.get("hints")).hasSize(1);
@@ -121,17 +123,26 @@ class HintDebriefFlagApiTest {
         assertCode(learner.hint(id, abandoned.get("version").asLong()), 409, "HUNT_NOT_ACTIVE");
     }
 
+    /** Giving up after naming the belief keeps the credit for spotting it (docs/modules/hunts.md section 2). */
     @Test
-    void the_score_deducts_the_hints_taken() throws Exception {
+    void the_score_deducts_the_hints_taken_and_giving_up_in_correction_keeps_the_spotting() throws Exception {
         String id = learner.newHunt().get("id").asString();
         learner.hint(id, learner.hunt(id).get("version").asLong());
         learner.hint(id, learner.hunt(id).get("version").asLong());
         llm.verdict("MATCH", "CORRECT");
         learner.playDiagnosis(id, "The student believes b = a copies the list");
 
-        JsonNode score = Api.json(learner.abandon(id, learner.hunt(id).get("version").asLong()).getResponse()
-                .getContentAsString()).get("score");
+        JsonNode abandoned = Api.json(learner.abandon(id, learner.hunt(id).get("version").asLong()).getResponse()
+                .getContentAsString());
 
+        assertThat(abandoned.get("status").asString()).isEqualTo("REVEALED");
+        assertThat(abandoned.get("outcome").asString()).isEqualTo("SPOTTED_NOT_FIXED");
+        assertThat(jdbc.sql("""
+                        SELECT r.best_result FROM reporting.learner_misconception_results r
+                        JOIN game.hunts h ON h.learner_id = r.learner_id AND h.misconception_id = r.misconception_id
+                        WHERE h.id = :id::uuid
+                        """).param("id", id).query(String.class).single()).isEqualTo("DETECTED_NOT_CORRECTED");
+        JsonNode score = abandoned.get("score");
         assertThat(score.get("findPoints").asInt()).isEqualTo(100);
         assertThat(score.get("hintPenalty").asInt()).isEqualTo(20);
         assertThat(score.get("points").asInt()).isEqualTo(80);

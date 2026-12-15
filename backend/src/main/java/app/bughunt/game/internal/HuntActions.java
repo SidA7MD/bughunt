@@ -169,8 +169,9 @@ class HuntActions {
     }
 
     /**
-     * abandonHunt: REVEALED with outcome ABANDONED, as the contract states, from ACTIVE and from CORRECTING. A pending
-     * turn or diagnosis is failed and its late result discarded.
+     * abandonHunt: REVEALED, with outcome ABANDONED from ACTIVE and SPOTTED_NOT_FIXED from CORRECTING, where the learner
+     * already named the belief and keeps that credit. A pending turn or diagnosis is failed and its late result
+     * discarded.
      */
     Hunts.Hunt abandon(UUID learnerId, UUID huntId, long huntVersion) {
         inTransaction();
@@ -181,7 +182,8 @@ class HuntActions {
         if (hunt.version() != huntVersion) {
             throw ApiException.of(ErrorCode.HUNT_VERSION_MISMATCH);
         }
-        resolution.resolve(hunt, "REVEALED", "ABANDONED", hunt.turnCount(), clock.instant());
+        String outcome = "CORRECTING".equals(hunt.status()) ? "SPOTTED_NOT_FIXED" : "ABANDONED";
+        resolution.resolve(hunt, "REVEALED", outcome, hunt.turnCount(), clock.instant());
         return hunts.find(hunt.id()).orElseThrow();
     }
 
