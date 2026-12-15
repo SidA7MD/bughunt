@@ -1,6 +1,7 @@
 package app.bughunt.identity.internal;
 
 import app.bughunt.identity.Access;
+import app.bughunt.identity.AccessIdentity;
 import app.bughunt.identity.Audience;
 import app.bughunt.identity.Caller;
 import app.bughunt.identity.Role;
@@ -29,6 +30,14 @@ class AccessGuard implements HandlerInterceptor {
             throw new IllegalStateException("API handler without an @Access rule: " + method.getShortLogMessage());
         }
         List<Audience> audience = Arrays.asList(access.value());
+        boolean adminRoute = Boolean.TRUE.equals(request.getAttribute(AdminHost.ROUTE));
+        if (adminRoute != audience.equals(List.of(Audience.ADMIN))) {
+            throw new IllegalStateException("ADMIN operations live under /v1/admin and only there, with ADMIN alone: "
+                    + method.getShortLogMessage());
+        }
+        if (adminRoute && !(request.getAttribute(AdminHost.IDENTITY) instanceof AccessIdentity)) {
+            throw (ApiException) request.getAttribute(AdminHost.REFUSAL);
+        }
         if (audience.contains(Audience.PUBLIC)) {
             return true;
         }

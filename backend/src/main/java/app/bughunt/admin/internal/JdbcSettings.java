@@ -2,6 +2,9 @@ package app.bughunt.admin.internal;
 
 import app.bughunt.admin.GameSettings;
 import app.bughunt.admin.Settings;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -19,12 +22,20 @@ class JdbcSettings implements Settings {
 
     @Override
     public GameSettings current() {
-        Map<String, Integer> values = jdbc.sql("SELECT key, value FROM admin.settings")
-                .query((rs, row) -> Map.entry(rs.getString("key"), rs.getInt("value")))
-                .list()
-                .stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-        return new GameSettings(
+        return revision().values();
+    }
+
+    /**
+     * The values with their revision, read at once: the highest row version and the latest change. An update gives
+     * every row it changes the next version, so the revision grows with each change.
+     */
+    Revision revision() {
+        List<Row> rows = jdbc.sql("SELECT key, value, version, updated_at FROM admin.settings")
+                .query((rs, row) -> new Row(rs.getString("key"), rs.getInt("value"), rs.getLong("version"),
+                        rs.getTimestamp("updated_at").toInstant()))
+                .list();
+        Map<String, Integer> values = rows.stream().collect(Collectors.toMap(Row::key, Row::value));
+        GameSettings settings = new GameSettings(
                 required(values, "S-01"),
                 required(values, "S-02"),
                 required(values, "S-03"),
@@ -34,6 +45,14 @@ class JdbcSettings implements Settings {
                 required(values, "S-07"),
                 required(values, "S-08"),
                 required(values, "S-09"));
+        return new Revision(settings, rows.stream().mapToLong(Row::version).max().orElseThrow(),
+                rows.stream().map(Row::updatedAt).max(Comparator.naturalOrder()).orElseThrow());
+    }
+
+    record Revision(GameSettings values, long version, Instant updatedAt) {
+    }
+
+    private record Row(String key, int value, long version, Instant updatedAt) {
     }
 
     private static int required(Map<String, Integer> values, String key) {
