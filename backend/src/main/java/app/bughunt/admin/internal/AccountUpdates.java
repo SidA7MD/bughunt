@@ -1,5 +1,6 @@
 package app.bughunt.admin.internal;
 
+import app.bughunt.admin.AuditLog;
 import app.bughunt.identity.AccessIdentity;
 import app.bughunt.identity.AccountAdministration;
 import app.bughunt.identity.Role;
@@ -46,18 +47,18 @@ class AccountUpdates {
             }
             Set<Role> newRoles = roles.orElse(current.roles());
             boolean newSuspended = suspended.orElse(current.suspended());
-            List<Audit.Change> changes = new ArrayList<>();
+            List<AuditLog.Change> changes = new ArrayList<>();
             if (!newRoles.equals(current.roles())) {
-                changes.add(new Audit.Change("roles", text(current.roles()), text(newRoles)));
+                changes.add(new AuditLog.Change("roles", text(current.roles()), text(newRoles)));
             }
             if (newSuspended != current.suspended()) {
-                changes.add(new Audit.Change("status", status(current.suspended()), status(newSuspended)));
+                changes.add(new AuditLog.Change("status", status(current.suspended()), status(newSuspended)));
             }
             if (changes.isEmpty()) {
                 return current;
             }
             AccountAdministration.Account changed = accounts.change(accountId, newRoles, newSuspended);
-            audit.record(actorId, identity, Audit.Action.ACCOUNT_UPDATE, accountId, changes, reason);
+            audit.record(actorId, identity, AuditLog.Action.ACCOUNT_UPDATE, accountId, changes, reason);
             return changed;
         });
     }

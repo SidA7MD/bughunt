@@ -1,5 +1,6 @@
 package app.bughunt.admin.internal;
 
+import app.bughunt.admin.AuditLog;
 import app.bughunt.identity.AccessIdentity;
 import app.bughunt.platform.ApiException;
 import app.bughunt.platform.ErrorCode;
@@ -69,7 +70,7 @@ class SettingsUpdates {
             }
             long next = current.version() + 1;
             Timestamp now = Timestamp.from(clock.instant());
-            List<Audit.Change> changes = new ArrayList<>();
+            List<AuditLog.Change> changes = new ArrayList<>();
             changed.forEach((setting, value) -> {
                 jdbc.sql("""
                                 UPDATE admin.settings SET value = :value, version = :version, updated_at = :now
@@ -80,10 +81,10 @@ class SettingsUpdates {
                         .param("now", now)
                         .param("key", setting.key())
                         .update();
-                changes.add(new Audit.Change(setting.field(), Integer.toString(setting.of(current.values())),
+                changes.add(new AuditLog.Change(setting.field(), Integer.toString(setting.of(current.values())),
                         Long.toString(value)));
             });
-            audit.record(actorId, identity, Audit.Action.SETTINGS_UPDATE, null, changes, reason);
+            audit.record(actorId, identity, AuditLog.Action.SETTINGS_UPDATE, null, changes, reason);
             return settings.revision();
         });
     }

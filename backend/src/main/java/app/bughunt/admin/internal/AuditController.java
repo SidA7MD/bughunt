@@ -1,5 +1,6 @@
 package app.bughunt.admin.internal;
 
+import app.bughunt.admin.AuditLog;
 import app.bughunt.identity.Access;
 import app.bughunt.identity.Audience;
 import app.bughunt.platform.ApiException;
@@ -84,7 +85,7 @@ class AuditController {
 
     /** {@code AuditEvent}: the Access identity stays in the database, it is not part of the view. */
     record Event(UUID id, long sequence, String occurredAt, UUID actorId, String action, String targetType,
-            UUID targetId, List<Audit.Change> changes, String reason, String traceId, String hash) {
+            UUID targetId, List<AuditLog.Change> changes, String reason, String traceId, String hash) {
     }
 
     /** {@code AuditEventPage}. */

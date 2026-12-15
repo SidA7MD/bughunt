@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import app.bughunt.admin.AuditLog;
 import app.bughunt.identity.AccessIdentity;
 import app.bughunt.support.Api;
 import app.bughunt.support.ContractSchemas;
@@ -186,8 +187,8 @@ class AuditChainTest {
     }
 
     private Audit.Entry record(String reason) {
-        return audit.record(UUID.randomUUID(), IDENTITY, Audit.Action.SETTINGS_UPDATE, null,
-                List.of(new Audit.Change("turnLimit", "20", "15"), new Audit.Change("hintLimit", null, "2")), reason);
+        return audit.append(UUID.randomUUID(), IDENTITY, AuditLog.Action.SETTINGS_UPDATE, null,
+                List.of(new AuditLog.Change("turnLimit", "20", "15"), new AuditLog.Change("hintLimit", null, "2")), reason);
     }
 
     private long count() {

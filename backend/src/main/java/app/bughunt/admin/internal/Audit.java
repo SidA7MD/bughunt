@@ -1,5 +1,6 @@
 package app.bughunt.admin.internal;
 
+import app.bughunt.admin.AuditLog;
 import app.bughunt.identity.AccessIdentity;
 import app.bughunt.platform.Ids;
 import app.bughunt.platform.TraceIds;
@@ -35,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
  * A nightly task walks the chain and logs an error, which alerts, on the first broken link.
  */
 @Component
-class Audit {
+class Audit implements AuditLog {
 
     private static final Logger log = LoggerFactory.getLogger(Audit.class);
     /** "BUG_AUDI": one writer at a time extends the chain. */
@@ -56,8 +57,14 @@ class Audit {
         this.clock = clock;
     }
 
+    @Override
+    public void record(UUID actorId, AccessIdentity identity, Action action, UUID targetId, List<Change> changes,
+            String reason) {
+        append(actorId, identity, action, targetId, changes, reason);
+    }
+
     /** Appends the entry of a change. Must run in the change's transaction, during an administration request. */
-    Entry record(UUID actorId, AccessIdentity identity, Action action, UUID targetId, List<Change> changes,
+    Entry append(UUID actorId, AccessIdentity identity, Action action, UUID targetId, List<Change> changes,
             String reason) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("An audit entry is written in the transaction of its change");
@@ -197,28 +204,6 @@ class Audit {
                 rs.getString("trace_id"),
                 rs.getString("previous_hash"),
                 rs.getString("hash"));
-    }
-
-    enum Target { SETTINGS, ACCOUNT, MISCONCEPTION }
-
-    enum Action {
-        SETTINGS_UPDATE(Target.SETTINGS),
-        ACCOUNT_UPDATE(Target.ACCOUNT),
-        MISCONCEPTION_REVIEW(Target.MISCONCEPTION);
-
-        private final Target target;
-
-        Action(Target target) {
-            this.target = target;
-        }
-
-        Target target() {
-            return target;
-        }
-    }
-
-    /** {@code FieldChange}: one changed value, written as text. */
-    record Change(String field, String before, String after) {
     }
 
     record Entry(UUID id, long sequence, Instant occurredAt, UUID actorId, String accessIdentity, Action action,

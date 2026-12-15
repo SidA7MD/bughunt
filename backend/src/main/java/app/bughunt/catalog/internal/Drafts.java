@@ -129,6 +129,64 @@ class Drafts {
                 .update();
     }
 
+    /** DRAFT to IN_REVIEW: the previous rejection and its comment end with the new submission. */
+    void submit(UUID id, Instant now) {
+        jdbc.sql("""
+                        UPDATE catalog.misconceptions
+                        SET status = 'IN_REVIEW', rejection_reason = NULL, review_comment = NULL, updated_at = :now,
+                            version = version + 1
+                        WHERE id = :id
+                        """)
+                .param("now", Timestamp.from(now))
+                .param("id", id)
+                .update();
+    }
+
+    /** Any author's misconception, locked until the transaction ends: for the review. */
+    Optional<Draft> lockForReview(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM catalog.misconceptions WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(this::draft)
+                .optional();
+    }
+
+    Optional<Draft> findForReview(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM catalog.misconceptions WHERE id = :id")
+                .param("id", id)
+                .query(this::draft)
+                .optional();
+    }
+
+    /** IN_REVIEW, oldest submission first: an IN_REVIEW misconception cannot change, so its update is its submission. */
+    List<Draft> reviewQueue(Position after, int limit) {
+        String position = after == null ? "" : " AND (updated_at, id) > (:afterTime, :afterId)";
+        var statement = jdbc.sql("SELECT " + COLUMNS + " FROM catalog.misconceptions WHERE status = 'IN_REVIEW'"
+                        + position + " ORDER BY updated_at, id LIMIT :limit")
+                .param("limit", limit);
+        if (after != null) {
+            statement = statement.param("afterTime", Timestamp.from(after.updatedAt())).param("afterId", after.id());
+        }
+        return statement.query(this::draft).list();
+    }
+
+    /** APPROVE publishes, REJECT records the reason; the comment is kept either way. */
+    void decide(UUID id, boolean approved, String rejectionReason, String comment, Instant now) {
+        jdbc.sql("""
+                        UPDATE catalog.misconceptions
+                        SET status = :status, rejection_reason = :rejection, review_comment = :comment,
+                            published_at = CASE WHEN :approved THEN :now ELSE published_at END,
+                            updated_at = :now, version = version + 1
+                        WHERE id = :id
+                        """)
+                .param("status", approved ? "PUBLISHED" : "REJECTED")
+                .param("rejection", rejectionReason)
+                .param("comment", comment)
+                .param("approved", approved)
+                .param("now", Timestamp.from(now))
+                .param("id", id)
+                .update();
+    }
+
     void delete(UUID id) {
         jdbc.sql("DELETE FROM catalog.misconceptions WHERE id = :id").param("id", id).update();
     }
