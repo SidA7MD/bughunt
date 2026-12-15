@@ -173,7 +173,7 @@ class HuntActions {
         Hunts.Hunt hunt = new Hunts.Hunt(ids.next(), learnerId, misconceptionId, topicId, language, codeSwitching,
                 difficulty, mode, classId, "ACTIVE", null, persona.displayName(), persona.avatarKey(), 0,
                 limits.turnLimit(), 0, limits.diagnosisAttemptLimit(), limits.hintLimit(), limits.hintPenaltyPoints(),
-                null, null, null, List.of(), null, now, now, now,
+                limits.inactivityExpiryMinutes(), null, null, null, List.of(), null, now, now, now,
                 now.plus(Duration.ofMinutes(limits.inactivityExpiryMinutes())), null, 1);
         hunts.insert(hunt);
         jdbc.sql("UPDATE game.daily_quotas SET hunts_started = hunts_started + 1 WHERE learner_id = :learner AND day = :day")
@@ -201,7 +201,7 @@ class HuntActions {
             throw ApiException.of(ErrorCode.MESSAGE_REJECTED);
         }
         Turns.Turn turn = turns.insertPending(ids.next(), hunt.id(), message, now);
-        hunts.markPending(hunt.id(), "TURN", turn.id(), now, expiry(now, limits));
+        hunts.markPending(hunt.id(), "TURN", turn.id(), now, expiry(now, hunt));
         jdbc.sql("UPDATE game.daily_quotas SET turns_sent = turns_sent + 1 WHERE learner_id = :learner AND day = :day")
                 .param("learner", learnerId)
                 .param("day", Date.valueOf(day(now)))
@@ -227,7 +227,7 @@ class HuntActions {
         Instant now = clock.instant();
         Diagnoses.Diagnosis diagnosis = diagnoses.insertPending(ids.next(), hunt.id(),
                 hunt.diagnosisAttemptsUsed() + 1, statement, now);
-        hunts.markPending(hunt.id(), "DIAGNOSIS", diagnosis.id(), now, expiry(now, settings.current()));
+        hunts.markPending(hunt.id(), "DIAGNOSIS", diagnosis.id(), now, expiry(now, hunt));
         outbox.enqueue(JUDGE_DIAGNOSIS, "diagnosis:" + diagnosis.id(), Jobs.payload(hunt.id(), diagnosis.id()));
         return diagnosis;
     }
@@ -274,7 +274,7 @@ class HuntActions {
         Instant now = clock.instant();
         Hints.Revealed hint = new Hints.Revealed(ids.next(), authored.level(), hunt.hintPenalty(), now);
         hints.insert(hunt.id(), hint);
-        hunts.recordHint(hunt.id(), now, expiry(now, settings.current()));
+        hunts.recordHint(hunt.id(), now, expiry(now, hunt));
         return new RevealedHint(hint, authored.text(), misconception.language());
     }
 
@@ -340,8 +340,9 @@ class HuntActions {
                 .single();
     }
 
-    private static Instant expiry(Instant now, GameSettings limits) {
-        return now.plus(Duration.ofMinutes(limits.inactivityExpiryMinutes()));
+    /** S-04 as fixed when the hunt was created: a later settings change never moves a running hunt's deadline. */
+    private static Instant expiry(Instant now, Hunts.Hunt hunt) {
+        return now.plus(Duration.ofMinutes(hunt.inactivityMinutes()));
     }
 
     private static LocalDate day(Instant now) {
