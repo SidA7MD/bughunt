@@ -4,6 +4,7 @@ import app.bughunt.platform.ApiException;
 import app.bughunt.platform.ErrorCode;
 import app.bughunt.platform.FieldErrorCode;
 import app.bughunt.platform.FieldViolation;
+import app.bughunt.platform.TraceIds;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import java.net.URI;
