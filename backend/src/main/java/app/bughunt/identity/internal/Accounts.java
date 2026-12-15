@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -90,6 +91,52 @@ class Accounts {
                 .param("version", expectedVersion)
                 .query(this::account)
                 .optional();
+    }
+
+    Optional<Account> findForUpdate(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM identity.accounts WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(this::account)
+                .optional();
+    }
+
+    /** By the HMAC of the normalised address: the sealed column is never searched. */
+    Optional<Account> findByEmail(String email) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM identity.accounts WHERE email_hmac = :hmac")
+                .param("hmac", Secrets.hmac(emailHmacKey, normalize(email)))
+                .query(this::account)
+                .optional();
+    }
+
+    /** Newest first; after {@code (createdAt, id)} when given. */
+    List<Account> page(Instant afterCreatedAt, UUID afterId, int limit) {
+        return jdbc.sql("SELECT " + COLUMNS + """
+                         FROM identity.accounts
+                        WHERE :afterId::uuid IS NULL OR (created_at, id) < (:afterCreatedAt::timestamptz, :afterId::uuid)
+                        ORDER BY created_at DESC, id DESC
+                        LIMIT :limit
+                        """)
+                .param("afterCreatedAt", afterCreatedAt == null ? null : Timestamp.from(afterCreatedAt))
+                .param("afterId", afterId)
+                .param("limit", limit)
+                .query(this::account)
+                .list();
+    }
+
+    /** Roles and status of a locked account, one version later. */
+    Account setRolesAndStatus(UUID id, Set<Role> roles, boolean suspended) {
+        return jdbc.sql("""
+                        UPDATE identity.accounts
+                        SET roles = :roles, status = :status, version = version + 1, updated_at = :now
+                        WHERE id = :id
+                        RETURNING
+                        """ + COLUMNS)
+                .param("roles", roles.stream().map(Role::name).sorted().toArray(String[]::new))
+                .param("status", suspended ? "SUSPENDED" : "ACTIVE")
+                .param("now", Timestamp.from(clock.instant()))
+                .param("id", id)
+                .query(this::account)
+                .single();
     }
 
     /** Sessions and refresh tokens go with it (ON DELETE CASCADE). */
