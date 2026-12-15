@@ -24,7 +24,11 @@ Each misconception met in a resolved PRACTICE or CLASS hunt appears once, with i
 
 - A misconception never met is never listed: listing it would reveal titles before play.
 - A later better result replaces a worse one; `timesPlayed` counts all resolved hunts on it.
-- `recommendedTopicIds`: topics of blind spots first, then of detected-not-corrected ones.
+- `recommendedTopicIds`: topics of blind spots first, then of detected-not-corrected ones, each group most recently played first, without repeats, ten at most.
+- Order of `misconceptions`: most recently played first.
+- `subjectId` restricts the list, the totals and the recommendations to that subject.
+- `totals.hunts` counts resolved hunts (`timesPlayed` summed); the other totals count misconceptions by best result.
+- `ETag` is taken from the content without `generatedAt`: it changes when a counted hunt resolves.
 - TRIAL hunts are never counted.
 
 ## 3. Classes

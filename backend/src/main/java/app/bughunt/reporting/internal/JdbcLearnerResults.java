@@ -3,6 +3,7 @@ package app.bughunt.reporting.internal;
 import app.bughunt.reporting.LearnerResults;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -13,9 +14,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 class JdbcLearnerResults implements LearnerResults {
 
     private final JdbcClient jdbc;
+    private final Report report;
 
-    JdbcLearnerResults(JdbcClient jdbc) {
+    JdbcLearnerResults(JdbcClient jdbc, Report report) {
         this.jdbc = jdbc;
+        this.report = report;
+    }
+
+    @Override
+    public List<UUID> recommendedTopics(UUID learnerId, int limit) {
+        return Report.recommended(report.of(learnerId, null).misconceptions(), limit);
     }
 
     @Override

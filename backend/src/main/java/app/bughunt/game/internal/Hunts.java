@@ -129,6 +129,22 @@ class Hunts {
                 .single();
     }
 
+    /**
+     * A hint was revealed: the hunt changed (its {@code hints}), so its version grows, and its activity and expiry move
+     * (docs/modules/hunts.md section 3). A pending turn or diagnosis stays pending.
+     */
+    void recordHint(UUID huntId, Instant now, Instant expiresAt) {
+        jdbc.sql("""
+                        UPDATE game.hunts
+                        SET last_activity_at = :now, expires_at = :expiresAt, updated_at = :now, version = version + 1
+                        WHERE id = :id
+                        """)
+                .param("now", Timestamp.from(now))
+                .param("expiresAt", Timestamp.from(expiresAt))
+                .param("id", huntId)
+                .update();
+    }
+
     void countCompletedTurn(UUID huntId, int turnNumber, boolean showsSymptom) {
         jdbc.sql("""
                         UPDATE game.hunts

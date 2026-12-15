@@ -95,6 +95,27 @@ class JdbcMisconceptions implements Misconceptions {
                 .collect(Collectors.toMap(TopicSummary::id, Function.identity()));
     }
 
+    @Override
+    public Map<UUID, Summary> summaries(Collection<UUID> misconceptionIds) {
+        if (misconceptionIds.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc.sql("""
+                        SELECT id, topic_id, title, concept_tags
+                        FROM catalog.misconceptions
+                        WHERE id IN (:ids)
+                        """)
+                .param("ids", misconceptionIds.stream().distinct().toList())
+                .query((rs, row) -> new Summary(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("topic_id", UUID.class),
+                        rs.getString("title"),
+                        strings(rs.getArray("concept_tags"))))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Summary::id, Function.identity()));
+    }
+
     private static List<String> strings(Array array) throws SQLException {
         return Arrays.stream((Object[]) array.getArray()).map(String.class::cast).toList();
     }

@@ -42,6 +42,10 @@ class HuntQueries {
         return diagnoses.find(huntId, diagnosisId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
     }
 
+    List<Diagnoses.Diagnosis> evaluatedDiagnoses(UUID huntId) {
+        return diagnoses.evaluated(huntId);
+    }
+
     List<Turns.Turn> turnPage(UUID huntId, int afterNumber, int limit) {
         return turns.page(huntId, afterNumber, limit);
     }

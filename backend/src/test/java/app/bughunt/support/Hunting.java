@@ -76,6 +76,14 @@ public final class Hunting {
         return send(huntId, "/abandonment", "{\"huntVersion\":" + version + "}", UUID.randomUUID());
     }
 
+    public MvcResult hint(String huntId, long version) throws Exception {
+        return send(huntId, "/hints", "{\"huntVersion\":" + version + "}", UUID.randomUUID());
+    }
+
+    public MvcResult flag(String huntId, String turnId, String body, UUID key) throws Exception {
+        return send(huntId, "/turns/" + turnId + "/flags", body, key);
+    }
+
     public MvcResult read(String path) throws Exception {
         return mvc.perform(Api.authorized(get(path), token)).andReturn();
     }

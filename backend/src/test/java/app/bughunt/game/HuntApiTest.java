@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
-/** Hunts module, phase 3 (docs/modules/hunts.md sections 2 to 7), through the real API with a scripted provider. */
+/** Hunts module (docs/modules/hunts.md sections 2 to 7), through the real API with a scripted provider. */
 @IntegrationTest
 class HuntApiTest {
 
@@ -56,7 +56,8 @@ class HuntApiTest {
         assertThat(hunt.get("misconception").isNull()).isTrue();
         assertThat(hunt.get("score").isNull()).isTrue();
         assertThat(hunt.get("topic").get("names").get("en").asString()).isEqualTo("Variables and references");
-        assertThat(strings(hunt.get("allowedActions"))).containsExactly("SEND_TURN", "SUBMIT_DIAGNOSIS", "ABANDON");
+        assertThat(strings(hunt.get("allowedActions"))).containsExactly("SEND_TURN", "SUBMIT_DIAGNOSIS", "REQUEST_HINT",
+                "ABANDON");
         assertThat(body).doesNotContain(Hunting.VARIABLES_EN_TITLE);
     }
 
@@ -187,7 +188,7 @@ class HuntApiTest {
             assertCode(learner.turn(id, version + 1, "Stale"), 409, "HUNT_VERSION_MISMATCH");
             assertCode(learner.turn(id, version, "Second question"), 409, "HUNT_BUSY");
             assertCode(learner.diagnosis(id, version, "The student thinks assignment copies"), 409, "HUNT_BUSY");
-            assertThat(strings(learner.hunt(id).get("allowedActions"))).containsExactly("ABANDON");
+            assertThat(strings(learner.hunt(id).get("allowedActions"))).containsExactly("REQUEST_HINT", "ABANDON");
         } finally {
             llm.open();
         }
@@ -207,7 +208,7 @@ class HuntApiTest {
         assertThat(correcting.get("status").asString()).isEqualTo("CORRECTING");
         assertThat(correcting.get("diagnosisAttemptsUsed").asInt()).isEqualTo(1);
         assertThat(correcting.get("misconception").isNull()).isTrue();
-        assertThat(strings(correcting.get("allowedActions"))).containsExactly("SEND_TURN", "ABANDON");
+        assertThat(strings(correcting.get("allowedActions"))).containsExactly("SEND_TURN", "REQUEST_HINT", "ABANDON");
         assertCode(learner.diagnosis(id, correcting.get("version").asLong(), "Something else entirely here"), 409,
                 "DIAGNOSIS_ALREADY_MATCHED");
 

@@ -4,10 +4,14 @@ import app.bughunt.admin.GameSettings;
 import app.bughunt.admin.Settings;
 import app.bughunt.catalog.Misconceptions;
 import app.bughunt.engine.Engine;
+import app.bughunt.identity.Administrators;
 import app.bughunt.platform.ApiException;
 import app.bughunt.platform.ErrorCode;
 import app.bughunt.platform.Ids;
 import app.bughunt.platform.Outbox;
+import app.bughunt.realtime.EventType;
+import app.bughunt.realtime.Feed;
+import app.bughunt.realtime.ResourceType;
 import java.security.SecureRandom;
 import java.sql.Date;
 import java.time.Clock;
@@ -40,28 +44,37 @@ class HuntActions {
     private final Hunts hunts;
     private final Turns turns;
     private final Diagnoses diagnoses;
+    private final Hints hints;
+    private final Flags flags;
     private final Resolution resolution;
     private final Misconceptions misconceptions;
     private final Settings settings;
     private final Engine engine;
     private final Outbox outbox;
     private final Personas personas;
+    private final Administrators administrators;
+    private final Feed feed;
     private final Ids ids;
     private final JdbcClient jdbc;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    HuntActions(Hunts hunts, Turns turns, Diagnoses diagnoses, Resolution resolution, Misconceptions misconceptions,
-            Settings settings, Engine engine, Outbox outbox, Personas personas, Ids ids, JdbcClient jdbc, Clock clock) {
+    HuntActions(Hunts hunts, Turns turns, Diagnoses diagnoses, Hints hints, Flags flags, Resolution resolution,
+            Misconceptions misconceptions, Settings settings, Engine engine, Outbox outbox, Personas personas,
+            Administrators administrators, Feed feed, Ids ids, JdbcClient jdbc, Clock clock) {
         this.hunts = hunts;
         this.turns = turns;
         this.diagnoses = diagnoses;
+        this.hints = hints;
+        this.flags = flags;
         this.resolution = resolution;
         this.misconceptions = misconceptions;
         this.settings = settings;
         this.engine = engine;
         this.outbox = outbox;
         this.personas = personas;
+        this.administrators = administrators;
+        this.feed = feed;
         this.ids = ids;
         this.jdbc = jdbc;
         this.clock = clock;
@@ -172,6 +185,59 @@ class HuntActions {
         return hunts.find(hunt.id()).orElseThrow();
     }
 
+    /**
+     * createHint: ownership, status, version, hints left. Allowed while a turn or diagnosis is pending and in
+     * CORRECTING (docs/modules/hunts.md section 3). The next authored hint is revealed at the hunt's penalty (S-06
+     * fixed at creation); a hunt offers at most its hint limit (S-03) and never more hints than were authored.
+     */
+    RevealedHint createHint(UUID learnerId, UUID huntId, long huntVersion) {
+        inTransaction();
+        Hunts.Hunt hunt = hunts.lock(huntId, learnerId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        if (hunt.resolved()) {
+            throw ApiException.of(ErrorCode.HUNT_NOT_ACTIVE);
+        }
+        if (hunt.version() != huntVersion) {
+            throw ApiException.of(ErrorCode.HUNT_VERSION_MISMATCH);
+        }
+        Misconceptions.Misconception misconception = misconceptions.find(hunt.misconceptionId()).orElseThrow();
+        int revealed = hints.count(hunt.id());
+        if (revealed >= hintsOffered(hunt, misconception)) {
+            throw ApiException.of(ErrorCode.HINT_LIMIT_REACHED);
+        }
+        Misconceptions.Hint authored = misconception.hints().get(revealed);
+        Instant now = clock.instant();
+        Hints.Revealed hint = new Hints.Revealed(ids.next(), authored.level(), hunt.hintPenalty(), now);
+        hints.insert(hunt.id(), hint);
+        hunts.recordHint(hunt.id(), now, expiry(now, settings.current()));
+        return new RevealedHint(hint, authored.text(), misconception.language());
+    }
+
+    /** Hints this hunt can reveal in all: its limit, fixed at creation, within the authored hints. */
+    static int hintsOffered(Hunts.Hunt hunt, Misconceptions.Misconception misconception) {
+        return Math.min(hunt.hintLimit(), misconception.hints().size());
+    }
+
+    /**
+     * flagTurn: ownership of the hunt and the turn, a completed reply, one report per learner and turn. Any hunt state:
+     * a bad reply can be reported after resolution too. Administrators get {@code admin.turn_flagged}.
+     */
+    Flags.Flag flagTurn(UUID learnerId, UUID huntId, UUID turnId, String reason, String comment) {
+        inTransaction();
+        hunts.find(huntId, learnerId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        Turns.Turn turn = turns.find(huntId, turnId).orElseThrow(() -> ApiException.of(ErrorCode.NOT_FOUND));
+        if (!"COMPLETED".equals(turn.status())) {
+            throw ApiException.of(ErrorCode.TURN_NOT_COMPLETED);
+        }
+        Flags.Flag flag = new Flags.Flag(ids.next(), turn.id(), learnerId, reason, comment, clock.instant());
+        if (!flags.insert(flag)) {
+            throw ApiException.of(ErrorCode.TURN_ALREADY_FLAGGED);
+        }
+        for (UUID administrator : administrators.active()) {
+            feed.publish(administrator, EventType.ADMIN_TURN_FLAGGED, ResourceType.TURN_FLAG, flag.id(), null, null);
+        }
+        return flag;
+    }
+
     private static void checkVersionAndIdle(Hunts.Hunt hunt, long huntVersion) {
         if (hunt.version() != huntVersion) {
             throw ApiException.of(ErrorCode.HUNT_VERSION_MISMATCH);
@@ -229,5 +295,9 @@ class HuntActions {
     }
 
     private record Quota(int huntsStarted, int turnsSent) {
+    }
+
+    /** A hint just revealed, with its authored text in the misconception's language. */
+    record RevealedHint(Hints.Revealed hint, String text, String language) {
     }
 }
