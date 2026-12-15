@@ -52,6 +52,12 @@ describe('invalidation', () => {
     ]);
   });
 
+  it('reloads every report and the counters of getMe when the report changes', () => {
+    expect(
+      invalidated(signal('report.updated', { resourceType: 'REPORT', parentId: null, resourceVersion: null })),
+    ).toEqual([['/v1/me/report'], ['/v1/me']]);
+  });
+
   it('reloads a resolved hunt and groups signals within a second', () => {
     const client = new QueryClient();
     const spy = vi.spyOn(client, 'invalidateQueries');

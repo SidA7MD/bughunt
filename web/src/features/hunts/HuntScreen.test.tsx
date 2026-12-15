@@ -172,7 +172,7 @@ describe('HuntScreen', () => {
     expect(screen.getByText('b = a').tagName).toBe('CODE');
   });
 
-  it('shows the AHA, releases the bug and reveals the misconception once solved', async () => {
+  it('shows the AHA, releases the bug and leads to the debrief once solved', async () => {
     serve(
       hunt({
         status: 'SOLVED',
@@ -199,9 +199,91 @@ describe('HuntScreen', () => {
     expect(await screen.findByText('Oh, I get it now!')).toBeInTheDocument();
     expect(screen.getByText('It understood.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Bug fixed' })).toBeInTheDocument();
-    expect(screen.getByText('Assignment copies the list')).toBeInTheDocument();
     expect(screen.getByText('Score: 184')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See the debrief' })).toHaveAttribute('href', `/hunts/${HUNT_ID}/debrief`);
     expect(screen.queryByLabelText('Your message')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Hint/ })).not.toBeInTheDocument();
+  });
+
+  it('shows a hint only when allowed, with its cost once known, and keeps revealed hints in view', async () => {
+    const revealed = {
+      id: '0194b1c2-6071-7c94-8f07-0718293a4b01',
+      level: 1,
+      text: 'Watch what the student expects after changing the second variable.',
+      language: 'en',
+      pointsCost: 10,
+      createdAt: '2026-12-09T13:36:00Z',
+    };
+    let current = hunt({ allowedActions: ['SEND_TURN', 'SUBMIT_DIAGNOSIS', 'REQUEST_HINT', 'ABANDON'] });
+    const fetchMock = serve(current, [turn(1)], (url, init) => {
+      if (init?.method === 'POST' && url.endsWith('/hints')) {
+        current = hunt({ hints: [revealed], version: 10, allowedActions: current.allowedActions });
+        return json(201, revealed);
+      }
+      if ((init?.method ?? 'GET') === 'GET' && url.endsWith(HUNT_ID)) {
+        return json(200, current);
+      }
+      return undefined;
+    });
+    renderRoute(() => <HuntScreen huntId={HUNT_ID} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Hint, costs points' }));
+
+    expect(await screen.findByText(revealed.text)).toBeInTheDocument();
+    expect(screen.getByText('Hint 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Hint, minus 10 points' })).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([url, init]) => init?.method === 'POST' && url.endsWith('/hints'));
+    expect(JSON.parse(post?.[1]?.body as string)).toEqual({ huntVersion: 9 });
+    expect(header(post?.[1], 'Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('offers no hint the server does not allow', async () => {
+    serve(hunt(), [turn(1)]);
+    renderRoute(() => <HuntScreen huntId={HUNT_ID} />);
+
+    expect(await screen.findByRole('button', { name: 'Name the bug' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Hint/ })).not.toBeInTheDocument();
+  });
+
+  it('reports a reply with a reason, once', async () => {
+    const fetchMock = serve(hunt(), [turn(1)], (url, init) =>
+      init?.method === 'POST' && url.endsWith('/flags')
+        ? json(201, {
+            id: '0194b1c2-a4b1-70d8-8d0b-4b5c6d7e8f01',
+            turnId: turn(1).id,
+            reason: 'INCONSISTENT_BELIEF',
+            createdAt: '2026-12-09T13:50:00Z',
+          })
+        : undefined,
+    );
+    renderRoute(() => <HuntScreen huntId={HUNT_ID} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Report this reply' }));
+    const send = screen.getByRole('button', { name: 'Send the report' });
+    expect(send).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: 'It contradicted itself' }));
+    await userEvent.click(send);
+
+    expect(await screen.findByText('Reported. Thank you.')).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([url, init]) => init?.method === 'POST' && url.endsWith('/flags'));
+    expect(post?.[0]).toContain(`/v1/hunts/${HUNT_ID}/turns/${turn(1).id}/flags`);
+    expect(JSON.parse(post?.[1]?.body as string)).toEqual({ reason: 'INCONSISTENT_BELIEF', comment: null });
+    expect(screen.queryByRole('button', { name: 'Report this reply' })).not.toBeInTheDocument();
+  });
+
+  it('treats a reply already reported as reported', async () => {
+    serve(hunt(), [turn(1)], (url, init) =>
+      init?.method === 'POST' && url.endsWith('/flags')
+        ? json(409, { type: 'x', title: 'x', status: 409, code: 'TURN_ALREADY_FLAGGED', traceId: 'a'.repeat(32) })
+        : undefined,
+    );
+    renderRoute(() => <HuntScreen huntId={HUNT_ID} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Report this reply' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Something else' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send the report' }));
+
+    expect(await screen.findByText('Reported. Thank you.')).toBeInTheDocument();
   });
 
   it('asks once, inline, before giving up', async () => {

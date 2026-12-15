@@ -103,3 +103,21 @@ test('starts a hunt and opens the hunt screen with the actions the server allows
   await expect(page.getByRole('img', { name: 'Erreur cachée' })).toBeVisible();
   await expectAccessible(page);
 });
+
+test('reads the gap report, then the debrief of a resolved hunt', async ({ page }) => {
+  await openIn(page, 'en');
+  await page.getByLabel('E-mail address').fill('learner@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('link', { name: 'Bilan' }).click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mon bilan');
+  const blindSpots = page.getByRole('region', { name: 'Angle mort' });
+  await expect(blindSpots.getByText('Correlation proves causation')).toBeVisible();
+  await expect(blindSpots.getByRole('img', { name: 'Erreur trouvée' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto('/hunts/0194b1c2-3d41-7f61-9c04-d4e5f6071801/debrief');
+  await expect(page.getByRole('heading', { name: /Assignment copies the list/ })).toBeVisible();
+  await expect(page.getByText('154', { exact: true })).toBeVisible();
+  await expectAccessible(page);
+});

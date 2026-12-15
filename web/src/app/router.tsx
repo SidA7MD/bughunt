@@ -12,8 +12,10 @@ import { useTranslation } from 'react-i18next';
 import { session } from '../api/session';
 import { SignInScreen } from '../features/auth/SignInScreen';
 import { HuntListScreen } from '../features/hunts/HuntListScreen';
+import { DebriefScreen } from '../features/hunts/DebriefScreen';
 import { HuntScreen } from '../features/hunts/HuntScreen';
 import { NewHuntScreen } from '../features/hunts/NewHuntScreen';
+import { ReportScreen } from '../features/report/ReportScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { StartScreen } from '../features/start/StartScreen';
 import { LanguageSwitcher } from '../ui/LanguageSwitcher';
@@ -66,6 +68,9 @@ const Layout = () => {
                   activeProps={{ className: 'bg-wash font-semibold' }}
                 >
                   {t('nav.hunts')}
+                </Link>
+                <Link to="/report" className={NAV_LINK} activeProps={{ className: 'bg-wash font-semibold' }}>
+                  {t('nav.report')}
                 </Link>
                 <Link to="/settings" className={NAV_LINK} activeProps={{ className: 'bg-wash font-semibold' }}>
                   {t('nav.settings')}
@@ -126,11 +131,25 @@ const settingsRoute = createRoute({
   component: SettingsScreen,
 });
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A uuid from the address, or nothing: anything else in the URL is ignored. */
+const uuidParam = (value: unknown): string | undefined =>
+  typeof value === 'string' && UUID.test(value) ? value : undefined;
+
 const newHuntRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/hunts/new',
   beforeLoad: requireSession,
-  component: NewHuntScreen,
+  validateSearch: (search: Record<string, unknown>): { subjectId?: string; topicId?: string } => {
+    const subjectId = uuidParam(search.subjectId);
+    const topicId = uuidParam(search.topicId);
+    return subjectId === undefined ? {} : topicId === undefined ? { subjectId } : { subjectId, topicId };
+  },
+  component: function NewHunt() {
+    const { subjectId, topicId } = newHuntRoute.useSearch();
+    return <NewHuntScreen subjectId={subjectId} topicId={topicId} />;
+  },
 });
 
 const huntListRoute = createRoute({
@@ -151,8 +170,41 @@ const huntRoute = createRoute({
   },
 });
 
+const debriefRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/hunts/$huntId/debrief',
+  beforeLoad: requireSession,
+  component: function Debrief() {
+    const { huntId } = debriefRoute.useParams();
+    return <DebriefScreen key={huntId} huntId={huntId} />;
+  },
+});
+
+const reportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/report',
+  beforeLoad: requireSession,
+  validateSearch: (search: Record<string, unknown>): { subjectId?: string } => {
+    const subjectId = uuidParam(search.subjectId);
+    return subjectId === undefined ? {} : { subjectId };
+  },
+  component: function Report() {
+    const { subjectId } = reportRoute.useSearch();
+    return <ReportScreen subjectId={subjectId} />;
+  },
+});
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([signInRoute, startRoute, settingsRoute, newHuntRoute, huntListRoute, huntRoute]),
+  routeTree: rootRoute.addChildren([
+    signInRoute,
+    startRoute,
+    settingsRoute,
+    newHuntRoute,
+    huntListRoute,
+    huntRoute,
+    debriefRoute,
+    reportRoute,
+  ]),
 });
 
 declare module '@tanstack/react-router' {

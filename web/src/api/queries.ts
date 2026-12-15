@@ -3,14 +3,18 @@ import { ApiError } from './fetcher';
 import {
   getAppConfig,
   getGetAppConfigQueryKey,
+  getGetHuntDebriefQueryKey,
   getGetHuntQueryKey,
   getGetMeQueryKey,
+  getGetMyReportQueryKey,
   getHunt,
+  getHuntDebrief,
   getListMyHuntsQueryKey,
   getListSubjectsQueryKey,
   getListTopicsQueryKey,
   getListTurnsQueryKey,
   getMe,
+  getMyReport,
   listMyHunts,
   listSubjects,
   listTopics,
@@ -95,5 +99,25 @@ export const huntsQuery = (scope?: QHuntScopeParameter) =>
     queryKey: getListMyHuntsQueryKey(scope === undefined ? {} : { scope }),
     queryFn: async ({ signal }) =>
       successOf(await listMyHunts(scope === undefined ? { limit: 50 } : { scope, limit: 50 }, { signal }), 200),
+    staleTime: 0,
+  });
+
+/**
+ * `['debrief', huntId]`: fixed once the hunt is resolved, so loaded once and kept in memory only (frontend guide
+ * section 8.3). Before resolution the server answers 409 HUNT_NOT_RESOLVED.
+ */
+export const debriefQuery = (huntId: string) =>
+  queryOptions({
+    queryKey: getGetHuntDebriefQueryKey(huntId),
+    queryFn: async ({ signal }) => successOf(await getHuntDebrief(huntId, { signal }), 200),
+    staleTime: Infinity,
+  });
+
+/** `['report', subjectId?]`: always revalidated, invalidated by `report.updated`; the browser revalidates with ETag. */
+export const reportQuery = (subjectId?: string) =>
+  queryOptions({
+    queryKey: getGetMyReportQueryKey(subjectId === undefined ? {} : { subjectId }),
+    queryFn: async ({ signal }) =>
+      successOf(await getMyReport(subjectId === undefined ? undefined : { subjectId }, { signal }), 200),
     staleTime: 0,
   });
