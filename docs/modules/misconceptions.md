@@ -32,9 +32,14 @@ stateDiagram-v2
 
 A PUBLISHED misconception is not edited: a correction is a new misconception and the old one is archived. Hunts already played keep pointing at the version they used.
 
+Deleting a DRAFT or REJECTED misconception also deletes its author's trial hunts, in the same transaction: no other hunt can point at it, since only PUBLISHED misconceptions are drawn.
+
+- **Order of checks for `updateMisconception`**: ownership (`NOT_FOUND`), status (`MISCONCEPTION_NOT_EDITABLE`), `If-Match` (`VERSION_MISMATCH`), the merged content (`VALIDATION_FAILED`), topic (`TOPIC_NOT_AVAILABLE`). A REJECTED misconception keeps its rejection reason visible until it is submitted again.
+- **Order of checks for `createTrialHunt`**: ownership (`NOT_FOUND`), topic, difficulty and no class (`VALIDATION_FAILED`), completeness (`MISCONCEPTION_INCOMPLETE`), unresolved hunts (`ACTIVE_HUNT_LIMIT_REACHED`), daily quota (`DAILY_HUNT_QUOTA_REACHED`). A trial counts in the daily quota like any hunt.
+
 ## 3. What makes a good misconception
 
-Submission requires, beyond the draft fields: `correctConception`, `whyTempting`, at least one symptom and one hint (`MISCONCEPTION_INCOMPLETE` lists what is missing in `errors`). Review checks:
+Submission requires, beyond the draft fields: `correctConception`, `whyTempting`, at least one symptom and one hint (`MISCONCEPTION_INCOMPLETE` lists what is missing in `errors`). A trial hunt needs the same, so that it can be judged and revealed. One hint per level. Review checks:
 
 | Check | Reason code if it fails |
 | --- | --- |

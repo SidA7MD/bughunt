@@ -46,7 +46,13 @@ Each misconception met in a resolved PRACTICE or CLASS hunt appears once, with i
 | `learners[]` | Consenting members only | Display name and totals; never conversations, never diagnoses |
 | Counts | All members | `memberCount`, `consentingMemberCount` |
 
-Percentages are integers, rounded half up on the server.
+Percentages are integers, rounded half up on the server. `spottedPercent` counts SPOTTED_AND_FIXED and SPOTTED_NOT_FIXED plays; `fixedPercent` counts SPOTTED_AND_FIXED only.
+
+- Only current members count: a learner who leaves takes their CLASS plays out of the aggregates at once.
+- `misconceptions[]`: the biggest gaps first (lowest `spottedPercent`, then most plays).
+- `learners[]`: best result per misconception among the learner's CLASS hunts of this class, ordered by name. A consenting learner without a display name is not listed (the contract requires a name); the join screen asks for one when the learner chooses to share.
+- The report is computed on read, never cached.
+- **Order of checks for `joinClass`**: code (`CLASS_JOIN_CODE_INVALID`), membership (`ALREADY_CLASS_MEMBER`), limit (`CLASS_FULL`), with the class row locked.
 
 ## 5. Events
 
