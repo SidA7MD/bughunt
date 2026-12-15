@@ -4092,7 +4092,8 @@ paths:
       summary: Play my own misconception
       description: Starts a TRIAL hunt on this misconception, whatever its status, to check how the student plays it. Not counted in
         any report. The hunt follows the same rules, including the hidden misconception. `topicId` and `difficulty` must match the misconception's
-        (VALIDATION_FAILED otherwise).
+        (VALIDATION_FAILED otherwise). The misconception must be complete as for a submission (MISCONCEPTION_INCOMPLETE otherwise),
+        so that the hunt can be judged and revealed.
       security:
       - bearerAuth: []
       parameters:
@@ -4191,7 +4192,7 @@ paths:
           description: 'Conflict with the current state. Codes: `ACTIVE_HUNT_LIMIT_REACHED`, `IDEMPOTENCY_REQUEST_IN_PROGRESS`.'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
-          description: 'Well-formed request refused by a business rule. Codes: `IDEMPOTENCY_KEY_REUSED`.'
+          description: 'Well-formed request refused by a business rule. Codes: `IDEMPOTENCY_KEY_REUSED`, `MISCONCEPTION_INCOMPLETE`.'
         '426':
           $ref: '#/components/responses/UpgradeRequired'
           description: 'Application too old. Deliberate deviation from RFC 9110: no `Upgrade` header, the upgrade asked is the application''s,
@@ -4224,6 +4225,7 @@ paths:
       - IDEMPOTENCY_REQUEST_IN_PROGRESS
       - INTERNAL_ERROR
       - MALFORMED_REQUEST
+      - MISCONCEPTION_INCOMPLETE
       - NOT_FOUND
       - RATE_LIMITED
       - SERVICE_UNAVAILABLE
