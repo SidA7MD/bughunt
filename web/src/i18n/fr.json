@@ -74,7 +74,10 @@
     "MISCONCEPTION_NOT_EDITABLE": "Cette erreur ne peut plus être modifiée ainsi.",
     "CLASS_FULL": "Cette classe est complète. Demandez à l'enseignant.",
     "ALREADY_CLASS_MEMBER": "Vous êtes déjà dans cette classe.",
-    "CLASS_JOIN_CODE_INVALID": "Aucune classe n'a ce code. Vérifiez-le avec l'enseignant."
+    "CLASS_JOIN_CODE_INVALID": "Aucune classe n'a ce code. Vérifiez-le avec l'enseignant.",
+    "SELF_ROLE_CHANGE_FORBIDDEN": "Vous ne pouvez pas changer vos propres rôles ni votre statut. Demandez à un autre administrateur.",
+    "SETTING_VALUE_INVALID": "Une valeur sort de ses bornes.",
+    "MISCONCEPTION_NOT_IN_REVIEW": "Cette idée fausse n'est plus en relecture."
   },
   "nav": {
     "label": "Principal",
@@ -370,6 +373,134 @@
       "UNSAFE_CONTENT": "contenu inadapté",
       "INCOMPLETE": "incomplète",
       "OTHER": "autre raison"
+    }
+  },
+  "admin": {
+    "title": "Administration de Bug Hunt",
+    "nav": {
+      "label": "Administration",
+      "reviews": "Relectures",
+      "flags": "Réponses signalées",
+      "accounts": "Comptes",
+      "settings": "Réglages",
+      "audit": "Journal d'audit"
+    },
+    "notAdmin": "Ce compte n'est pas administrateur. Un autre administrateur peut lui donner ce rôle.",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "reason": "Motif (inscrit au journal d'audit)",
+    "reasonHint": "5 à 500 caractères.",
+    "changes": "Va changer : {changes}.",
+    "nothing": "Rien ne change pour le moment.",
+    "change": "{field} de {before} à {after}",
+    "none": "aucun",
+    "saved": "Enregistré.",
+    "reviews": {
+      "title": "File de relecture",
+      "lead": "La plus ancienne soumission d'abord. Lisez chacune en entier avant de décider.",
+      "empty": "Rien à relire.",
+      "submitted": "Soumise",
+      "topic": "Thème",
+      "language": "Langue",
+      "difficulty": "Difficulté",
+      "name": "Titre"
+    },
+    "review": {
+      "wrongBelief": "Idée fausse",
+      "correctConception": "Idée juste",
+      "whyTempting": "Pourquoi elle tente",
+      "symptoms": "Comment elle se voit",
+      "hints": "Indices",
+      "hint": "Niveau {level, number}",
+      "source": "Source",
+      "curated": "Sélectionnée",
+      "tags": "Notions",
+      "decision": "Décision",
+      "approve": "Approuver et publier",
+      "reject": "Refuser",
+      "rejectionReason": "Motif du refus",
+      "chooseReason": "Choisir un motif",
+      "comment": "Commentaire pour l'auteur (facultatif)",
+      "confirmApprove": "« {title} » sera publiée et tirée dans les parties.",
+      "confirmReject": "« {title} » retournera à son auteur avec le motif « {reason} ».",
+      "submit": "Confirmer la décision",
+      "decided": "Décision enregistrée.",
+      "status": "Statut : {status}"
+    },
+    "flags": {
+      "title": "Réponses signalées",
+      "lead": "Seul le tour signalé est montré, jamais le reste de l'échange.",
+      "empty": "Aucune réponse signalée.",
+      "turn": "Tour {number, number}",
+      "learner": "Apprenant",
+      "student": "Élève IA",
+      "comment": "Commentaire",
+      "misconception": "Idée fausse cachée : {title}"
+    },
+    "accounts": {
+      "title": "Comptes",
+      "search": "Adresse e-mail exacte",
+      "find": "Chercher",
+      "all": "Tout afficher",
+      "email": "E-mail",
+      "name": "Nom affiché",
+      "roles": "Rôles",
+      "status": "Statut",
+      "created": "Créé le",
+      "empty": "Aucun compte trouvé.",
+      "noName": "Sans nom"
+    },
+    "account": {
+      "roles": "Rôles",
+      "learnerAlways": "Tout compte est apprenant.",
+      "status": "Statut",
+      "suspendWarning": "Suspendre déconnecte ce compte partout, tout de suite.",
+      "save": "Enregistrer le changement",
+      "self": "C'est votre propre compte : un autre administrateur doit le changer."
+    },
+    "role": {
+      "LEARNER": "Apprenant",
+      "INSTRUCTOR": "Enseignant",
+      "ADMIN": "Administrateur"
+    },
+    "accountStatus": {
+      "ACTIVE": "Actif",
+      "SUSPENDED": "Suspendu"
+    },
+    "settings": {
+      "title": "Réglages",
+      "lead": "Les nouvelles valeurs valent pour les parties et classes créées ensuite. Les parties en cours gardent les leurs.",
+      "bounds": "de {min, number} à {max, number}",
+      "updated": "Dernier changement : {date}",
+      "save": "Enregistrer les réglages",
+      "field": {
+        "turnLimit": "S-01 Tours par partie",
+        "diagnosisAttemptLimit": "S-02 Essais de diagnostic par partie",
+        "hintLimit": "S-03 Indices par partie",
+        "inactivityExpiryMinutes": "S-04 Minutes sans activité avant l'expiration",
+        "dailyHuntQuota": "S-05 Parties par apprenant et par jour",
+        "hintPenaltyPoints": "S-06 Points retirés par indice",
+        "dailyTurnQuota": "S-07 Tours par apprenant et par jour",
+        "classMemberLimit": "S-08 Membres par nouvelle classe",
+        "maxActiveHunts": "S-09 Parties non terminées par apprenant"
+      }
+    },
+    "audit": {
+      "title": "Journal d'audit",
+      "lead": "Chaque changement d'administration, du plus récent au plus ancien, chacun chaîné au précédent par SHA-256.",
+      "empty": "Aucun changement enregistré.",
+      "sequence": "N°",
+      "time": "Date",
+      "action": "Action",
+      "changes": "Changements",
+      "reason": "Motif",
+      "actor": "Par",
+      "hash": "Empreinte"
+    },
+    "action": {
+      "SETTINGS_UPDATE": "Changement de réglages",
+      "ACCOUNT_UPDATE": "Changement de compte",
+      "MISCONCEPTION_REVIEW": "Décision de relecture"
     }
   }
 }

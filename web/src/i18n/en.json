@@ -74,7 +74,10 @@
     "MISCONCEPTION_NOT_EDITABLE": "This misconception can no longer be changed this way.",
     "CLASS_FULL": "This class is full. Ask the instructor.",
     "ALREADY_CLASS_MEMBER": "You are already in this class.",
-    "CLASS_JOIN_CODE_INVALID": "No class has this code. Check it with the instructor."
+    "CLASS_JOIN_CODE_INVALID": "No class has this code. Check it with the instructor.",
+    "SELF_ROLE_CHANGE_FORBIDDEN": "You cannot change your own roles or status. Ask another administrator.",
+    "SETTING_VALUE_INVALID": "A value is outside its bounds.",
+    "MISCONCEPTION_NOT_IN_REVIEW": "This misconception is no longer in review."
   },
   "nav": {
     "label": "Main",
@@ -370,6 +373,134 @@
       "UNSAFE_CONTENT": "unsuitable content",
       "INCOMPLETE": "incomplete",
       "OTHER": "other reason"
+    }
+  },
+  "admin": {
+    "title": "Bug Hunt administration",
+    "nav": {
+      "label": "Administration",
+      "reviews": "Reviews",
+      "flags": "Reported replies",
+      "accounts": "Accounts",
+      "settings": "Settings",
+      "audit": "Audit log"
+    },
+    "notAdmin": "This account is not an administrator. Another administrator can grant the role.",
+    "previous": "Previous page",
+    "next": "Next page",
+    "reason": "Reason (recorded in the audit log)",
+    "reasonHint": "5 to 500 characters.",
+    "changes": "Will change: {changes}.",
+    "nothing": "Nothing changes yet.",
+    "change": "{field} from {before} to {after}",
+    "none": "none",
+    "saved": "Saved.",
+    "reviews": {
+      "title": "Review queue",
+      "lead": "Oldest submission first. Read each one in full before deciding.",
+      "empty": "Nothing to review.",
+      "submitted": "Submitted",
+      "topic": "Topic",
+      "language": "Language",
+      "difficulty": "Difficulty",
+      "name": "Title"
+    },
+    "review": {
+      "wrongBelief": "Wrong belief",
+      "correctConception": "Correct idea",
+      "whyTempting": "Why it is tempting",
+      "symptoms": "How it shows",
+      "hints": "Hints",
+      "hint": "Level {level, number}",
+      "source": "Source",
+      "curated": "Curated",
+      "tags": "Concept tags",
+      "decision": "Decision",
+      "approve": "Approve and publish",
+      "reject": "Reject",
+      "rejectionReason": "Reason for rejection",
+      "chooseReason": "Choose a reason",
+      "comment": "Comment for the author (optional)",
+      "confirmApprove": "“{title}” will be published and drawn in hunts.",
+      "confirmReject": "“{title}” will go back to its author as “{reason}”.",
+      "submit": "Confirm the decision",
+      "decided": "Decision recorded.",
+      "status": "Status: {status}"
+    },
+    "flags": {
+      "title": "Reported replies",
+      "lead": "Only the reported turn is shown, never the rest of the conversation.",
+      "empty": "No reported reply.",
+      "turn": "Turn {number, number}",
+      "learner": "Learner",
+      "student": "AI student",
+      "comment": "Comment",
+      "misconception": "Hidden misconception: {title}"
+    },
+    "accounts": {
+      "title": "Accounts",
+      "search": "Exact e-mail address",
+      "find": "Find",
+      "all": "Show all",
+      "email": "E-mail",
+      "name": "Display name",
+      "roles": "Roles",
+      "status": "Status",
+      "created": "Created",
+      "empty": "No account found.",
+      "noName": "No name"
+    },
+    "account": {
+      "roles": "Roles",
+      "learnerAlways": "Every account is a learner.",
+      "status": "Status",
+      "suspendWarning": "Suspending signs this account out everywhere at once.",
+      "save": "Save the change",
+      "self": "This is your own account: another administrator must change it."
+    },
+    "role": {
+      "LEARNER": "Learner",
+      "INSTRUCTOR": "Instructor",
+      "ADMIN": "Administrator"
+    },
+    "accountStatus": {
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended"
+    },
+    "settings": {
+      "title": "Settings",
+      "lead": "New values apply to hunts and classes created afterwards. Running hunts keep theirs.",
+      "bounds": "{min, number} to {max, number}",
+      "updated": "Last change: {date}",
+      "save": "Save the settings",
+      "field": {
+        "turnLimit": "S-01 Turns per hunt",
+        "diagnosisAttemptLimit": "S-02 Diagnosis attempts per hunt",
+        "hintLimit": "S-03 Hints per hunt",
+        "inactivityExpiryMinutes": "S-04 Minutes without activity before expiry",
+        "dailyHuntQuota": "S-05 Hunts per learner per day",
+        "hintPenaltyPoints": "S-06 Points removed per hint",
+        "dailyTurnQuota": "S-07 Turns per learner per day",
+        "classMemberLimit": "S-08 Members per new class",
+        "maxActiveHunts": "S-09 Unfinished hunts per learner"
+      }
+    },
+    "audit": {
+      "title": "Audit log",
+      "lead": "Every administration change, newest first, each chained to the previous one by SHA-256.",
+      "empty": "No change recorded yet.",
+      "sequence": "No.",
+      "time": "Time",
+      "action": "Action",
+      "changes": "Changes",
+      "reason": "Reason",
+      "actor": "By",
+      "hash": "Hash"
+    },
+    "action": {
+      "SETTINGS_UPDATE": "Settings change",
+      "ACCOUNT_UPDATE": "Account change",
+      "MISCONCEPTION_REVIEW": "Review decision"
     }
   }
 }

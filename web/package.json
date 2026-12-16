@@ -11,8 +11,8 @@
   "scripts": {
     "generate": "orval --config orval.config.ts",
     "dev": "npm run generate && vite",
-    "build": "npm run generate && tsc --noEmit && vite build",
-    "typecheck": "npm run generate && tsc --noEmit",
+    "build": "npm run generate && tsc --noEmit && tsc --noEmit -p tsconfig.admin.json && vite build",
+    "typecheck": "npm run generate && tsc --noEmit && tsc --noEmit -p tsconfig.admin.json",
     "lint": "npm run generate && eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "npm run generate && vitest run",

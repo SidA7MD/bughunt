@@ -1,6 +1,20 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ApiError } from './fetcher';
 import {
+  getAdminAccount,
+  getGetAdminAccountQueryKey,
+  getGetReviewMisconceptionQueryKey,
+  getGetSettingsQueryKey,
+  getListAdminAccountsQueryKey,
+  getListAuditEventsQueryKey,
+  getListReviewQueueQueryKey,
+  getListTurnFlagsQueryKey,
+  getReviewMisconception,
+  getSettings,
+  listAdminAccounts,
+  listAuditEvents,
+  listReviewQueue,
+  listTurnFlags,
   getAppConfig,
   getClass,
   getClassReport,
@@ -182,5 +196,65 @@ export const misconceptionQuery = (misconceptionId: string) =>
   queryOptions({
     queryKey: getGetMisconceptionQueryKey(misconceptionId),
     queryFn: async ({ signal }) => successOf(await getMisconception(misconceptionId, { signal }), 200),
+    staleTime: 0,
+  });
+
+/** A page of an administration list: 50 rows, after the given cursor (frontend guide section 7.3, dense tables). */
+const page = (cursor: string | undefined) => (cursor === undefined ? { limit: 50 } : { limit: 50, cursor });
+
+/** `['reviews']`: IN_REVIEW, oldest submission first; invalidated by `admin.review_submitted`. */
+export const reviewQueueQuery = (cursor?: string) =>
+  queryOptions({
+    queryKey: getListReviewQueueQueryKey(page(cursor)),
+    queryFn: async ({ signal }) => successOf(await listReviewQueue(page(cursor), { signal }), 200),
+    staleTime: 0,
+  });
+
+/** The misconception under review, any author and status. */
+export const reviewMisconceptionQuery = (misconceptionId: string) =>
+  queryOptions({
+    queryKey: getGetReviewMisconceptionQueryKey(misconceptionId),
+    queryFn: async ({ signal }) => successOf(await getReviewMisconception(misconceptionId, { signal }), 200),
+    staleTime: 0,
+  });
+
+/** `['flags']`: reported replies, newest first; invalidated by `admin.turn_flagged`. */
+export const turnFlagsQuery = (cursor?: string) =>
+  queryOptions({
+    queryKey: getListTurnFlagsQueryKey(page(cursor)),
+    queryFn: async ({ signal }) => successOf(await listTurnFlags(page(cursor), { signal }), 200),
+    staleTime: 0,
+  });
+
+/** Accounts, newest first, or the one with this exact e-mail address. */
+export const adminAccountsQuery = (email?: string, cursor?: string) => {
+  const params = email === undefined ? page(cursor) : { email, limit: 50 };
+  return queryOptions({
+    queryKey: getListAdminAccountsQueryKey(params),
+    queryFn: async ({ signal }) => successOf(await listAdminAccounts(params, { signal }), 200),
+    staleTime: 0,
+  });
+};
+
+/** One account as an administrator sees it, with its version for `If-Match`. */
+export const adminAccountQuery = (accountId: string) =>
+  queryOptions({
+    queryKey: getGetAdminAccountQueryKey(accountId),
+    queryFn: async ({ signal }) => successOf(await getAdminAccount(accountId, { signal }), 200),
+    staleTime: 0,
+  });
+
+/** S-01 to S-09 with their version for `If-Match`. */
+export const settingsQuery = queryOptions({
+  queryKey: getGetSettingsQueryKey(),
+  queryFn: async ({ signal }) => successOf(await getSettings({ signal }), 200),
+  staleTime: 0,
+});
+
+/** The audit log, newest first. */
+export const auditEventsQuery = (cursor?: string) =>
+  queryOptions({
+    queryKey: getListAuditEventsQueryKey(page(cursor)),
+    queryFn: async ({ signal }) => successOf(await listAuditEvents(page(cursor), { signal }), 200),
     staleTime: 0,
   });
