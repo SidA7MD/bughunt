@@ -6,7 +6,7 @@ import { classQuery, classReportQuery } from '../../api/queries';
 import { useOnline } from '../../lib/useOnline';
 import { BugMark } from '../../ui/BugMark';
 import { ErrorPanel } from '../../ui/ErrorPanel';
-import { localized } from './localized';
+import { localized } from '../../lib/localized';
 
 /**
  * `/teach/classes/:classId` (frontend guide section 7.2, ADR 0008): the join code, aggregates per misconception the
