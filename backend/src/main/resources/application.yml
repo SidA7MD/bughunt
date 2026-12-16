@@ -72,6 +72,16 @@ bughunt:
     email-encryption-key: ${BUGHUNT_AUTH_EMAIL_ENCRYPTION_KEY:}
     email-hmac-key: ${BUGHUNT_AUTH_EMAIL_HMAC_KEY:}
     grace-encryption-key: ${BUGHUNT_AUTH_GRACE_ENCRYPTION_KEY:}
+  admin-access:
+    # ADR 0007: /v1/admin/* answers only on this host (staging: its single host), behind Cloudflare Access.
+    # Domain to confirm (README, open points).
+    host: ${BUGHUNT_ADMIN_HOST:admin.bughunt.app}
+    # Access team domain (https://<team>.cloudflareaccess.com) and application audience tag. Not secrets.
+    # Unset: every /v1/admin call answers 401.
+    issuer: ${BUGHUNT_ADMIN_ACCESS_ISSUER:}
+    audience: ${BUGHUNT_ADMIN_ACCESS_AUDIENCE:}
+    # Public keys: <issuer>/cdn-cgi/access/certs unless a JWK set is given here (tests and local runs).
+    jwks: ${BUGHUNT_ADMIN_ACCESS_JWKS:}
   realtime:
     # Cloudflare closes idle connections after 100 seconds (docs/06-realtime.md section 4).
     keepalive: PT20S

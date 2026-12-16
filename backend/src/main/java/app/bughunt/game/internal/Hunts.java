@@ -22,8 +22,8 @@ class Hunts {
     static final String COLUMNS = """
             id, learner_id, misconception_id, topic_id, language, code_switching, difficulty, mode, class_id, status,
             outcome, persona_name, persona_avatar, turn_count, turn_limit, diagnosis_attempts_used,
-            diagnosis_attempt_limit, hint_limit, hint_penalty, pending_job_kind, pending_job_id, score::text AS score,
-            symptom_turns, correction_turn, created_at, updated_at, last_activity_at, expires_at, resolved_at, version
+            diagnosis_attempt_limit, hint_limit, hint_penalty, inactivity_minutes, pending_job_kind, pending_job_id,
+            score::text AS score, symptom_turns, correction_turn, created_at, updated_at, last_activity_at, expires_at, resolved_at, version
             """;
 
     private final JdbcClient jdbc;
@@ -69,10 +69,11 @@ class Hunts {
                         INSERT INTO game.hunts
                             (id, learner_id, misconception_id, topic_id, language, code_switching, difficulty, mode,
                              class_id, status, persona_name, persona_avatar, turn_limit, diagnosis_attempt_limit,
-                             hint_limit, hint_penalty, created_at, updated_at, last_activity_at, expires_at, version)
+                             hint_limit, hint_penalty, inactivity_minutes, created_at, updated_at, last_activity_at,
+                             expires_at, version)
                         VALUES (:id, :learner, :misconception, :topic, :language, :codeSwitching, :difficulty, :mode,
                                 :classId, :status, :personaName, :personaAvatar, :turnLimit, :attemptLimit,
-                                :hintLimit, :hintPenalty, :now, :now, :now, :expiresAt, 1)
+                                :hintLimit, :hintPenalty, :inactivityMinutes, :now, :now, :now, :expiresAt, 1)
                         """)
                 .param("id", hunt.id())
                 .param("learner", hunt.learnerId())
@@ -90,6 +91,7 @@ class Hunts {
                 .param("attemptLimit", hunt.diagnosisAttemptLimit())
                 .param("hintLimit", hunt.hintLimit())
                 .param("hintPenalty", hunt.hintPenalty())
+                .param("inactivityMinutes", hunt.inactivityMinutes())
                 .param("now", Timestamp.from(hunt.createdAt()))
                 .param("expiresAt", Timestamp.from(hunt.expiresAt()))
                 .update();
@@ -239,6 +241,7 @@ class Hunts {
                 rs.getInt("diagnosis_attempt_limit"),
                 rs.getInt("hint_limit"),
                 rs.getInt("hint_penalty"),
+                rs.getInt("inactivity_minutes"),
                 rs.getString("pending_job_kind"),
                 rs.getObject("pending_job_id", UUID.class),
                 rs.getString("score"),
@@ -267,7 +270,7 @@ class Hunts {
     record Hunt(UUID id, UUID learnerId, UUID misconceptionId, UUID topicId, String language, boolean codeSwitching,
             String difficulty, String mode, UUID classId, String status, String outcome, String personaName,
             String personaAvatar, int turnCount, int turnLimit, int diagnosisAttemptsUsed, int diagnosisAttemptLimit,
-            int hintLimit, int hintPenalty, String pendingJobKind, UUID pendingJobId, String score,
+            int hintLimit, int hintPenalty, int inactivityMinutes, String pendingJobKind, UUID pendingJobId, String score,
             List<Integer> symptomTurns, Integer correctionTurn, Instant createdAt, Instant updatedAt,
             Instant lastActivityAt, Instant expiresAt, Instant resolvedAt, int version) {
 

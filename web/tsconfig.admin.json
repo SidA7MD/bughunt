@@ -1,0 +1,6 @@
+{
+  "//": "The admin entry has its own router, registered for TanStack Router's types; checked apart from the app's.",
+  "extends": "./tsconfig.json",
+  "include": ["src/admin", "src/features/admin", "src/vite-env.d.ts"],
+  "exclude": []
+}

@@ -74,7 +74,10 @@
     "MISCONCEPTION_NOT_EDITABLE": "لم يعد ممكنًا تعديل هذا المفهوم الخاطئ بهذه الطريقة.",
     "CLASS_FULL": "هذا القسم ممتلئ. اسأل الأستاذ.",
     "ALREADY_CLASS_MEMBER": "أنت عضو في هذا القسم من قبل.",
-    "CLASS_JOIN_CODE_INVALID": "لا يوجد قسم بهذا الرمز. تحقّق منه مع الأستاذ."
+    "CLASS_JOIN_CODE_INVALID": "لا يوجد قسم بهذا الرمز. تحقّق منه مع الأستاذ.",
+    "SELF_ROLE_CHANGE_FORBIDDEN": "لا يمكنك تغيير أدوارك أو حالتك بنفسك. اطلب ذلك من مسؤول آخر.",
+    "SETTING_VALUE_INVALID": "إحدى القيم خارج حدودها.",
+    "MISCONCEPTION_NOT_IN_REVIEW": "لم يعد هذا التصور الخاطئ قيد المراجعة."
   },
   "nav": {
     "label": "الرئيسية",
@@ -370,6 +373,134 @@
       "UNSAFE_CONTENT": "محتوى غير مناسب",
       "INCOMPLETE": "غير مكتمل",
       "OTHER": "سبب آخر"
+    }
+  },
+  "admin": {
+    "title": "إدارة Bug Hunt",
+    "nav": {
+      "label": "الإدارة",
+      "reviews": "المراجعات",
+      "flags": "الردود المبلغ عنها",
+      "accounts": "الحسابات",
+      "settings": "الإعدادات",
+      "audit": "سجل التدقيق"
+    },
+    "notAdmin": "هذا الحساب ليس مسؤولًا. يمكن لمسؤول آخر منحه هذا الدور.",
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية",
+    "reason": "السبب (يُسجَّل في سجل التدقيق)",
+    "reasonHint": "من 5 إلى 500 حرف.",
+    "changes": "سيتغير: {changes}.",
+    "nothing": "لا شيء يتغير بعد.",
+    "change": "{field} من {before} إلى {after}",
+    "none": "لا شيء",
+    "saved": "تم الحفظ.",
+    "reviews": {
+      "title": "قائمة المراجعة",
+      "lead": "الأقدم إرسالًا أولًا. اقرأ كل واحد كاملًا قبل أن تقرر.",
+      "empty": "لا شيء للمراجعة.",
+      "submitted": "أُرسل",
+      "topic": "الموضوع",
+      "language": "اللغة",
+      "difficulty": "الصعوبة",
+      "name": "العنوان"
+    },
+    "review": {
+      "wrongBelief": "التصور الخاطئ",
+      "correctConception": "الفكرة الصحيحة",
+      "whyTempting": "لماذا يغري",
+      "symptoms": "كيف يظهر",
+      "hints": "التلميحات",
+      "hint": "المستوى {level, number}",
+      "source": "المصدر",
+      "curated": "مختار",
+      "tags": "المفاهيم",
+      "decision": "القرار",
+      "approve": "الموافقة والنشر",
+      "reject": "الرفض",
+      "rejectionReason": "سبب الرفض",
+      "chooseReason": "اختر سببًا",
+      "comment": "تعليق للمؤلف (اختياري)",
+      "confirmApprove": "سيُنشر «{title}» ويُختار في الجولات.",
+      "confirmReject": "سيعود «{title}» إلى مؤلفه بسبب «{reason}».",
+      "submit": "تأكيد القرار",
+      "decided": "سُجّل القرار.",
+      "status": "الحالة: {status}"
+    },
+    "flags": {
+      "title": "الردود المبلغ عنها",
+      "lead": "تظهر الجولة المبلغ عنها وحدها، ولا يظهر باقي المحادثة أبدًا.",
+      "empty": "لا يوجد رد مبلغ عنه.",
+      "turn": "الدور {number, number}",
+      "learner": "المتعلم",
+      "student": "الطالب الآلي",
+      "comment": "التعليق",
+      "misconception": "التصور الخاطئ المخفي: {title}"
+    },
+    "accounts": {
+      "title": "الحسابات",
+      "search": "البريد الإلكتروني بالضبط",
+      "find": "بحث",
+      "all": "عرض الكل",
+      "email": "البريد الإلكتروني",
+      "name": "الاسم الظاهر",
+      "roles": "الأدوار",
+      "status": "الحالة",
+      "created": "أُنشئ",
+      "empty": "لم يُعثر على أي حساب.",
+      "noName": "بلا اسم"
+    },
+    "account": {
+      "roles": "الأدوار",
+      "learnerAlways": "كل حساب هو متعلم.",
+      "status": "الحالة",
+      "suspendWarning": "الإيقاف يُخرج هذا الحساب من كل مكان فورًا.",
+      "save": "حفظ التغيير",
+      "self": "هذا حسابك: يجب أن يغيره مسؤول آخر."
+    },
+    "role": {
+      "LEARNER": "متعلم",
+      "INSTRUCTOR": "مدرّس",
+      "ADMIN": "مسؤول"
+    },
+    "accountStatus": {
+      "ACTIVE": "نشط",
+      "SUSPENDED": "موقوف"
+    },
+    "settings": {
+      "title": "الإعدادات",
+      "lead": "تسري القيم الجديدة على الجولات والفصول المنشأة بعد ذلك. تحتفظ الجولات الجارية بقيمها.",
+      "bounds": "من {min, number} إلى {max, number}",
+      "updated": "آخر تغيير: {date}",
+      "save": "حفظ الإعدادات",
+      "field": {
+        "turnLimit": "S-01 الأدوار في كل جولة",
+        "diagnosisAttemptLimit": "S-02 محاولات التشخيص في كل جولة",
+        "hintLimit": "S-03 التلميحات في كل جولة",
+        "inactivityExpiryMinutes": "S-04 دقائق دون نشاط قبل الانتهاء",
+        "dailyHuntQuota": "S-05 الجولات لكل متعلم في اليوم",
+        "hintPenaltyPoints": "S-06 النقاط المخصومة لكل تلميح",
+        "dailyTurnQuota": "S-07 الأدوار لكل متعلم في اليوم",
+        "classMemberLimit": "S-08 الأعضاء في كل فصل جديد",
+        "maxActiveHunts": "S-09 الجولات غير المنتهية لكل متعلم"
+      }
+    },
+    "audit": {
+      "title": "سجل التدقيق",
+      "lead": "كل تغيير إداري، الأحدث أولًا، وكل واحد مرتبط بالسابق عبر SHA-256.",
+      "empty": "لم يُسجَّل أي تغيير بعد.",
+      "sequence": "رقم",
+      "time": "الوقت",
+      "action": "الإجراء",
+      "changes": "التغييرات",
+      "reason": "السبب",
+      "actor": "بواسطة",
+      "hash": "البصمة"
+    },
+    "action": {
+      "SETTINGS_UPDATE": "تغيير الإعدادات",
+      "ACCOUNT_UPDATE": "تغيير حساب",
+      "MISCONCEPTION_REVIEW": "قرار مراجعة"
     }
   }
 }

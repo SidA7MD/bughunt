@@ -17,6 +17,7 @@ export default tseslint.config(
     settings: {
       'boundaries/elements': [
         { type: 'app', pattern: 'src/app' },
+        { type: 'app', pattern: 'src/admin' },
         { type: 'feature', pattern: 'src/features/*' },
         { type: 'shared', pattern: ['src/ui', 'src/lib', 'src/api', 'src/i18n', 'src/realtime', 'src/test'] },
       ],
@@ -53,6 +54,13 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    // The admin entry and screens are type-checked in their own program (tsconfig.admin.json): two routers never meet.
+    files: ['src/admin/**', 'src/features/admin/**'],
+    languageOptions: {
+      parserOptions: { projectService: false, project: './tsconfig.admin.json', tsconfigRootDir: import.meta.dirname },
     },
   },
   {

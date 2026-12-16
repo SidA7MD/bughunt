@@ -22,7 +22,7 @@ import { misconceptionQuery, subjectsQuery, topicsQuery } from '../../api/querie
 import { useOnline } from '../../lib/useOnline';
 import { Button } from '../../ui/Button';
 import { ErrorPanel } from '../../ui/ErrorPanel';
-import { localized } from './localized';
+import { localized } from '../../lib/localized';
 
 const DIFFICULTIES: Difficulty[] = ['EASY', 'MEDIUM', 'HARD'];
 const LANGUAGES: Language[] = ['ar', 'fr', 'en'];

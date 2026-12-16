@@ -52,6 +52,16 @@ describe('invalidation', () => {
     ]);
   });
 
+  it('reloads every page of the review queue or of the reported replies on an administrator signal', () => {
+    const admin = { parentId: null, resourceVersion: null };
+    expect(invalidated(signal('admin.review_submitted', { ...admin, resourceType: 'MISCONCEPTION' }))).toEqual([
+      ['/v1/admin/misconception-reviews'],
+    ]);
+    expect(invalidated(signal('admin.turn_flagged', { ...admin, resourceType: 'TURN_FLAG' }))).toEqual([
+      ['/v1/admin/turn-flags'],
+    ]);
+  });
+
   it('reloads every report and the counters of getMe when the report changes', () => {
     expect(
       invalidated(signal('report.updated', { resourceType: 'REPORT', parentId: null, resourceVersion: null })),

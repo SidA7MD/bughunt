@@ -123,7 +123,7 @@ class Authoring {
         if (!missing.isEmpty()) {
             throw ApiException.withErrors(ErrorCode.MISCONCEPTION_INCOMPLETE, missing);
         }
-        drafts.setStatus(id, "IN_REVIEW", clock.instant());
+        drafts.submit(id, clock.instant());
         for (UUID administrator : administrators.active()) {
             feed.publish(administrator, EventType.ADMIN_REVIEW_SUBMITTED, ResourceType.MISCONCEPTION, id, null, null);
         }

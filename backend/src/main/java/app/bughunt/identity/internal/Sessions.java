@@ -165,6 +165,16 @@ class Sessions {
      * {@link AccountDeleted} in this same transaction; the account goes last, with its sessions.
      */
     void deleteAccount(UUID accountId) {
+        revokeAll(accountId);
+        events.publishEvent(new AccountDeleted(accountId));
+        accounts.delete(accountId);
+    }
+
+    /**
+     * Ends every active session of the account, in the caller's transaction (deletion, suspension). Their streams
+     * close once the transaction commits; a refused refresh follows at the next call.
+     */
+    void revokeAll(UUID accountId) {
         Set<UUID> active = new HashSet<>(jdbc.sql("""
                         UPDATE identity.sessions SET revoked_at = :now
                         WHERE account_id = :account AND revoked_at IS NULL
@@ -177,8 +187,6 @@ class Sessions {
         if (!active.isEmpty()) {
             events.publishEvent(new SessionsRevoked(accountId, active));
         }
-        events.publishEvent(new AccountDeleted(accountId));
-        accounts.delete(accountId);
     }
 
     /** The grace pair is kept only during the grace window. */

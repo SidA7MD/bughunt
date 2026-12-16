@@ -6,19 +6,19 @@ The client shows a translation of `code`, never `title` or `detail`. An unknown 
 
 | Code | HTTP | Meaning | Client action | Rules | Operations |
 | --- | --- | --- | --- | --- | --- |
-| `VALIDATION_FAILED` | 400 | One or more fields are invalid; detail per field in `errors`. | Show the error next to the field; do not retry as is. |  | 50 operations |
-| `MALFORMED_REQUEST` | 400 | Unreadable body: invalid JSON, wrong content type or malformed header. | Client bug: log and fix. |  | 50 operations |
+| `VALIDATION_FAILED` | 400 | One or more fields are invalid; detail per field in `errors`. | Show the error next to the field; do not retry as is. |  | 51 operations |
+| `MALFORMED_REQUEST` | 400 | Unreadable body: invalid JSON, wrong content type or malformed header. | Client bug: log and fix. |  | 51 operations |
 | `IDEMPOTENCY_KEY_REQUIRED` | 400 | The operation requires the `Idempotency-Key` header. | Client bug: generate one UUID per user intention. |  | 13 operations |
-| `AUTHENTICATION_REQUIRED` | 401 | No token supplied. | Go to sign-in. |  | 43 operations |
-| `TOKEN_EXPIRED` | 401 | The access token has expired. | Refresh once, then replay the request once with the same idempotency key. |  | 43 operations |
-| `TOKEN_INVALID` | 401 | Token unreadable, badly signed, revoked or meant for another audience. | Clear local tokens and sign in again. |  | 43 operations |
+| `AUTHENTICATION_REQUIRED` | 401 | No token supplied. | Go to sign-in. |  | 44 operations |
+| `TOKEN_EXPIRED` | 401 | The access token has expired. | Refresh once, then replay the request once with the same idempotency key. |  | 44 operations |
+| `TOKEN_INVALID` | 401 | Token unreadable, badly signed, revoked or meant for another audience. | Clear local tokens and sign in again. |  | 44 operations |
 | `REFRESH_TOKEN_INVALID` | 401 | Refresh token unknown, expired or revoked. | Sign in again with a code. |  | `refreshTokens` |
 | `REFRESH_TOKEN_REUSED` | 401 | An already used refresh token was presented: the whole session is revoked. | Sign in again; never retry. |  | `refreshTokens` |
-| `FORBIDDEN` | 403 | The account's roles do not allow this operation. | Client bug: the screen should not offer the action. |  | 36 operations |
-| `ACCOUNT_SUSPENDED` | 403 | The account is suspended. | Show the suspension screen with the support contact. | BR-17 | 44 operations |
+| `FORBIDDEN` | 403 | The account's roles do not allow this operation. | Client bug: the screen should not offer the action. |  | 37 operations |
+| `ACCOUNT_SUSPENDED` | 403 | The account is suspended. | Show the suspension screen with the support contact. | BR-17 | 45 operations |
 | `BOT_CHECK_FAILED` | 403 | Turnstile token missing or invalid. | Run the Turnstile check again. |  | `createOtpRequest` |
 | `SELF_ROLE_CHANGE_FORBIDDEN` | 403 | An administrator cannot change their own roles or status. | Ask another administrator. | BR-17 | `updateAdminAccount` |
-| `NOT_FOUND` | 404 | The resource does not exist or belongs to another account. Both answer the same. | Remove the item and refresh the list. |  | 23 operations |
+| `NOT_FOUND` | 404 | The resource does not exist or belongs to another account. Both answer the same. | Remove the item and refresh the list. |  | 24 operations |
 | `IDEMPOTENCY_REQUEST_IN_PROGRESS` | 409 | A request with the same key is still being processed. | Wait `Retry-After`, replay with the same key, 3 times at most. Do not reload. |  | 13 operations |
 | `HUNT_NOT_ACTIVE` | 409 | The hunt is resolved or expired; no further action is possible. | Reload the hunt and open its debrief. | BR-07 | `createTurn`, `createDiagnosis`, `abandonHunt`, `createHint` |
 | `HUNT_VERSION_MISMATCH` | 409 | The hunt changed since the screen showed it (`huntVersion`). | Reload the hunt, show the real state, let the learner act again. | BR-03 | `createTurn`, `createDiagnosis`, `abandonHunt`, `createHint` |
@@ -44,11 +44,11 @@ The client shows a translation of `code`, never `title` or `detail`. An unknown 
 | `CLASS_JOIN_CODE_INVALID` | 422 | No open class has this join code. | Show the error under the field. | BR-14 | `joinClass` |
 | `MISCONCEPTION_INCOMPLETE` | 422 | Submission and trial hunts need correctConception, whyTempting, one symptom and one hint; `errors` lists what is missing. | Highlight the missing fields. | BR-13 | `submitMisconception`, `createTrialHunt` |
 | `SETTING_VALUE_INVALID` | 422 | A setting value is outside its bounds or inconsistent; detail in `errors`. | Show the error next to the setting. | BR-17 | `updateSettings` |
-| `APP_VERSION_UNSUPPORTED` | 426 | Application version below the minimum. | Show the blocking update screen. |  | 50 operations |
+| `APP_VERSION_UNSUPPORTED` | 426 | Application version below the minimum. | Show the blocking update screen. |  | 51 operations |
 | `PRECONDITION_REQUIRED` | 428 | The operation requires `If-Match`. | Client bug: send the `ETag` read earlier. |  | `updateMe`, `updateMisconception`, `updateAdminAccount`, `updateSettings` |
-| `RATE_LIMITED` | 429 | Too many requests for this account, device or address. | Wait `Retry-After`; one retry if the user triggered it. | BR-15 | 50 operations |
+| `RATE_LIMITED` | 429 | Too many requests for this account, device or address. | Wait `Retry-After`; one retry if the user triggered it. | BR-15 | 51 operations |
 | `OTP_RESEND_TOO_EARLY` | 429 | A code was sent recently to this address. | Show the countdown to `resendAvailableAt`. |  | `createOtpRequest`, `requestAccountDeletionOtp` |
 | `DAILY_HUNT_QUOTA_REACHED` | 429 | The learner started S-05 hunts today (UTC). | Show when the quota resets (`Retry-After`). | BR-15, S-05 | `createHunt`, `createTrialHunt` |
 | `DAILY_TURN_QUOTA_REACHED` | 429 | The learner sent S-07 turns today (UTC). | Show when the quota resets (`Retry-After`). | BR-15, S-07 | `createTurn` |
-| `INTERNAL_ERROR` | 500 | Unexpected server error. `traceId` finds the incident. | One retry after random backoff for a read or idempotent call (same key); otherwise generic message with traceId. |  | 50 operations |
-| `SERVICE_UNAVAILABLE` | 503 | Maintenance or a dependency (LLM provider, database) is unavailable. | Wait `Retry-After`, 2 retries at most, then degraded mode. |  | 50 operations |
+| `INTERNAL_ERROR` | 500 | Unexpected server error. `traceId` finds the incident. | One retry after random backoff for a read or idempotent call (same key); otherwise generic message with traceId. |  | 51 operations |
+| `SERVICE_UNAVAILABLE` | 503 | Maintenance or a dependency (LLM provider, database) is unavailable. | Wait `Retry-After`, 2 retries at most, then degraded mode. |  | 51 operations |

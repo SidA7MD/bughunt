@@ -1,9 +1,12 @@
-package app.bughunt.platform.web;
+package app.bughunt.platform;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Optional;
 import java.util.HexFormat;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Trace id of the current request: 32 lower-case hex characters, as {@code Problem.traceId} requires.
@@ -12,7 +15,7 @@ import java.util.regex.Pattern;
  * request and kept on it, so every error of the request carries the same id. The OpenTelemetry setup of the
  * observability work replaces this source with the active span's trace id.
  */
-final class TraceIds {
+public final class TraceIds {
 
     private static final String ATTRIBUTE = TraceIds.class.getName();
     private static final Pattern TRACEPARENT = Pattern.compile("^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$");
@@ -21,7 +24,14 @@ final class TraceIds {
     private TraceIds() {
     }
 
-    static String of(HttpServletRequest request) {
+    /** Trace id of the request being served on this thread, as written in the audit. */
+    public static Optional<String> current() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                ? Optional.of(of(attributes.getRequest()))
+                : Optional.empty();
+    }
+
+    public static String of(HttpServletRequest request) {
         if (request.getAttribute(ATTRIBUTE) instanceof String existing) {
             return existing;
         }

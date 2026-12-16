@@ -5,7 +5,7 @@ import { MisconceptionStatus, type QMisconceptionStatusParameter } from '../../a
 import { myMisconceptionsQuery } from '../../api/queries';
 import { useOnline } from '../../lib/useOnline';
 import { ErrorPanel } from '../../ui/ErrorPanel';
-import { localized } from './localized';
+import { localized } from '../../lib/localized';
 
 /** `/teach` (frontend guide section 4.2): my misconceptions by status, newest change first. */
 export const TeachScreen = ({ status }: { status?: QMisconceptionStatusParameter | undefined }) => {

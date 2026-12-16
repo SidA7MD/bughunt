@@ -115,11 +115,8 @@ class AuthoringController {
         }
         Map<UUID, Misconceptions.TopicSummary> topics =
                 misconceptions.topics(rows.stream().map(Drafts.Draft::topicId).toList());
-        List<Summary> items = rows.stream()
-                .map(d -> new Summary(d.id(), topics.get(d.topicId()), d.language(), d.difficulty(), d.title(),
-                        d.status(), d.authorId(), time(d.updatedAt())))
-                .toList();
-        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, NO_STORE).body(new Page<>(items, next));
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, NO_STORE)
+                .body(new Page<>(summaries(rows, topics), next));
     }
 
     @GetMapping(BASE + "/{misconceptionId}")
@@ -211,7 +208,11 @@ class AuthoringController {
     }
 
     private Misconception view(Drafts.Draft d) {
-        Misconceptions.TopicSummary topic = misconceptions.topics(List.of(d.topicId())).get(d.topicId());
+        return view(d, misconceptions.topics(List.of(d.topicId())).get(d.topicId()));
+    }
+
+    /** {@code Misconception}: the full content, for its author or a reviewer. */
+    static Misconception view(Drafts.Draft d, Misconceptions.TopicSummary topic) {
         return new Misconception(d.id(), topic, d.language(), d.difficulty(), d.title(), d.wrongBelief(),
                 d.correctConception(), d.whyTempting(), d.symptoms(),
                 d.hints().stream().map(h -> new HintDraft(h.level(), h.text())).toList(), d.conceptTags(),
@@ -219,7 +220,15 @@ class AuthoringController {
                 d.authorId(), time(d.createdAt()), time(d.updatedAt()), time(d.publishedAt()), d.version());
     }
 
-    private static Drafts.Position position(String text) {
+    /** {@code MisconceptionSummary} items, in the order of the rows. */
+    static List<Summary> summaries(List<Drafts.Draft> rows, Map<UUID, Misconceptions.TopicSummary> topics) {
+        return rows.stream()
+                .map(d -> new Summary(d.id(), topics.get(d.topicId()), d.language(), d.difficulty(), d.title(),
+                        d.status(), d.authorId(), time(d.updatedAt())))
+                .toList();
+    }
+
+    static Drafts.Position position(String text) {
         int separator = text.indexOf('|');
         try {
             return new Drafts.Position(Instant.EPOCH.plus(Long.parseLong(text.substring(0, separator)),
@@ -229,7 +238,7 @@ class AuthoringController {
         }
     }
 
-    private static int limit(Integer limit) {
+    static int limit(Integer limit) {
         if (limit == null) {
             return DEFAULT_LIMIT;
         }
@@ -239,7 +248,7 @@ class AuthoringController {
         return limit;
     }
 
-    private static ApiException invalid(String field, FieldErrorCode code) {
+    static ApiException invalid(String field, FieldErrorCode code) {
         return ApiException.withErrors(ErrorCode.VALIDATION_FAILED, List.of(new FieldViolation(field, code)));
     }
 

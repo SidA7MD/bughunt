@@ -9,6 +9,8 @@ import {
   getListMyClassesQueryKey,
   getListMyHuntsQueryKey,
   getListMyMisconceptionsQueryKey,
+  getListReviewQueueQueryKey,
+  getListTurnFlagsQueryKey,
   getListTurnsQueryKey,
   type RealtimeEvent,
 } from '../api/generated/bug-hunt';
@@ -19,6 +21,10 @@ const HUNT_LISTS: QueryKey = getListMyHuntsQueryKey().slice(0, 1);
 /** Prefix of every `listMyClasses` and `listMyMisconceptions` key, whatever their filters. */
 const CLASS_LISTS: QueryKey = getListMyClassesQueryKey().slice(0, 1);
 const MISCONCEPTION_LISTS: QueryKey = getListMyMisconceptionsQueryKey().slice(0, 1);
+
+/** Prefix of every page of the review queue and of the reported replies (administration host). */
+const REVIEWS: QueryKey = getListReviewQueueQueryKey().slice(0, 1);
+const FLAGS: QueryKey = getListTurnFlagsQueryKey().slice(0, 1);
 
 /** Prefix of every `getMyReport` key, whatever its subject. */
 const REPORTS: QueryKey = getGetMyReportQueryKey().slice(0, 1);
@@ -51,6 +57,10 @@ const keysFor = (signal: RealtimeEvent): QueryKey[] => {
       return [getGetClassQueryKey(signal.resourceId), getGetClassReportQueryKey(signal.resourceId), CLASS_LISTS];
     case 'misconception.review_decided':
       return [getGetMisconceptionQueryKey(signal.resourceId), MISCONCEPTION_LISTS];
+    case 'admin.review_submitted':
+      return [REVIEWS];
+    case 'admin.turn_flagged':
+      return [FLAGS];
     default:
       return [];
   }

@@ -6,7 +6,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setUpI18n } from '../i18n';
 import { initialLanguage } from '../i18n/language';
-import { App, createQueryClient } from './App';
+import { createQueryClient } from '../api/queryClient';
+import { App } from './App';
 
 const root = document.getElementById('root');
 if (root === null) {
