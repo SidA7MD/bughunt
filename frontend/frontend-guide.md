@@ -144,7 +144,7 @@ Feature folders never import from each other; shared pieces move to `ui/` or `li
 | Route | Screen | Operations |
 | --- | --- | --- |
 | `/reviews` | Queue, oldest first | `listReviewQueue` |
-| `/reviews/:id` | Misconception, decision with reason | `getMisconception`, `decideMisconceptionReview` |
+| `/reviews/:id` | Misconception, decision with reason | `getReviewMisconception`, `decideMisconceptionReview` |
 | `/flags` | Flagged replies with context | `listTurnFlags` |
 | `/accounts` | Search by e-mail, roles, suspension | `listAdminAccounts`, `getAdminAccount`, `updateAdminAccount` |
 | `/settings` | S-01 to S-09 with bounds and reason | `getSettings`, `updateSettings` |
