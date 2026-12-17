@@ -96,5 +96,5 @@ Content: load test of the hunt loop, dynamic security scan on staging, jury demo
 Exit criteria:
 
 - Load test: 100 concurrent learners playing, error rate under 1 %, quotas holding.
-- `judgeDemo` on: demo account works; off: it does not.
+- ~~`judgeDemo` on: demo account works; off: it does not.~~ Void under ADR 0013: the jury signs in with any address, so the flag has nothing to switch.
 - The demo script is rehearsed on the production build, network throttled to 3G.
