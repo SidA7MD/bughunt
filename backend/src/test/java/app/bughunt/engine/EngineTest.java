@@ -150,7 +150,7 @@ class EngineTest {
             }
         };
         LlmProperties properties = new LlmProperties("gemini", "k", "s", "j", "g", "http://localhost",
-                Duration.ofSeconds(1), 0, Duration.ZERO, 5, Duration.ofSeconds(30));
+                Duration.ofSeconds(1), 0, Duration.ZERO, 5, Duration.ofSeconds(30), Duration.ZERO);
         return new Engine(client, new Prompts(), new InputScreening(), JsonMapper.builder().build(), clock,
                 properties);
     }

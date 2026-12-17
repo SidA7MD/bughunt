@@ -126,7 +126,7 @@ class GeminiClientTest {
     @Test
     void is_not_configured_without_a_key_or_a_model() {
         LlmProperties noKey = new LlmProperties("gemini", " ", "s", "j", "g", "http://localhost", Duration.ofSeconds(1),
-                0, Duration.ZERO, 5, Duration.ofSeconds(30));
+                0, Duration.ZERO, 5, Duration.ofSeconds(30), Duration.ZERO);
 
         assertThat(new GeminiClient(noKey, JSON).configured()).isFalse();
         assertThat(noKey.toString()).doesNotContain("apiKey");
@@ -135,7 +135,7 @@ class GeminiClientTest {
     private GeminiClient client(Duration timeout, int retries) {
         String base = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1beta";
         return new GeminiClient(new LlmProperties("gemini", "test-key", "student-model", "judge-model", "guard-model",
-                base, timeout, retries, Duration.ofMillis(10), 5, Duration.ofSeconds(30)), JSON);
+                base, timeout, retries, Duration.ofMillis(10), 5, Duration.ofSeconds(30), Duration.ZERO), JSON);
     }
 
     private static LlmClient.Call call() {
