@@ -1,0 +1,29 @@
+# ZAP options for the API scan (deploy/compose.yaml, zap-api). The token header is appended at run time.
+# One thread, paced under the per-account limit of 120 requests a minute, stopped before the token expires.
+# Never logout or account deletion: either would end the scan session, and every later request would be a 401.
+globalexcludeurl.url_list.url(0).regex=^http://web/v1/auth/logout.*$
+globalexcludeurl.url_list.url(0).description=keeps the scan session
+globalexcludeurl.url_list.url(0).enabled=true
+globalexcludeurl.url_list.url(1).regex=^http://web/v1/me/account-deletion.*$
+globalexcludeurl.url_list.url(1).description=keeps the scan account
+globalexcludeurl.url_list.url(1).enabled=true
+scanner.threadPerHost=1
+scanner.delayInMs=600
+scanner.maxScanDurationInMins=12
+replacer.full_list(0).description=platform
+replacer.full_list(0).enabled=true
+replacer.full_list(0).matchtype=REQ_HEADER
+replacer.full_list(0).matchstr=X-App-Platform
+replacer.full_list(0).regex=false
+replacer.full_list(0).replacement=WEB
+replacer.full_list(1).description=version
+replacer.full_list(1).enabled=true
+replacer.full_list(1).matchtype=REQ_HEADER
+replacer.full_list(1).matchstr=X-App-Version
+replacer.full_list(1).regex=false
+replacer.full_list(1).replacement=1.0.0
+replacer.full_list(2).description=learner token
+replacer.full_list(2).enabled=true
+replacer.full_list(2).matchtype=REQ_HEADER
+replacer.full_list(2).matchstr=Authorization
+replacer.full_list(2).regex=false

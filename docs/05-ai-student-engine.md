@@ -10,7 +10,7 @@ This guide replaces Mauri Service's "files and media" chapter: here the sensitiv
 | Judge | Misconception and one learner statement (diagnosis) or the latest explanation (correction) | Structured JSON: verdict and feedback code, or `corrected: true/false` | The server only; the learner gets codes |
 | Leak guard | Misconception and the student's draft reply | `leak: true/false` | The server only |
 
-All three call one LLM provider through a single adapter (`LlmClient`), so the provider can change without touching the API. The judge and the guard use structured output (JSON schema enforced by the provider), parsed and validated by the server; anything that does not parse is a failure, never a guess.
+All three call one LLM provider through a single adapter (`LlmClient`), so the provider can change without touching the API. `bughunt.llm.provider` chooses it: `gemini` (ADR 0014), or `stub` for the load test and the check after a deployment only, never the default. The stub has no network and answers fixed texts that never quote the belief; its diagnosis judge says `MATCH` only for a statement containing `[stub-match]`, and its correction judge accepts only an explanation containing `[stub-fixed]`, so a script can walk a whole hunt. The judge and the guard use structured output (JSON schema enforced by the provider), parsed and validated by the server; anything that does not parse is a failure, never a guess.
 
 ## 2. Turn pipeline
 

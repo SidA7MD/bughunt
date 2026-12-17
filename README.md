@@ -1,6 +1,65 @@
-# Bug Hunt · API documentation
+# Bug Hunt
 
-Reference documentation of the Bug Hunt API. In Bug Hunt the AI is the student and the learner is the teacher: an AI classmate secretly holds one specific misconception, and the learner must explain, question, find the wrong belief and fix it. A report then shows which misconceptions the learner spotted and which they missed.
+**The AI is the student. You are the teacher.**
+
+An AI classmate secretly holds one specific wrong belief, such as "`b = a` copies the list" or "after five heads, tails is due". You teach it, ask questions that make the belief show, name it, then explain until the student gets it, with a visible AHA. A report then shows which misconceptions you mastered, which you spotted but could not fix, and your blind spots.
+
+Teaching is the hardest test of understanding: to find a classmate's wrong belief, you need the right idea and the reason the wrong one is tempting.
+
+## What is in it
+
+- **A full game loop**: teaching turns, diagnoses judged `MATCH`, `PARTIAL` or `MISS`, a correction phase, hints at a cost, turn budgets, a debrief and a personal gap report.
+- **Three languages, one classmate**: every screen and every student reply in Arabic (right to left), French and English. The student can mix them the way students in Nouakchott, Casablanca or Tunis do.
+- **Seed content**: Programming, Statistics and Physics; 9 curated misconceptions, each in 3 difficulties and 3 languages.
+- **Instructors** write misconceptions from their own courses, play them as trial hunts, and follow classes (aggregates hidden below 5 plays, individual results only with consent).
+- **Administrators**, on their own host, review misconceptions with a two-person rule, handle flagged replies, change settings and read an audit chain.
+
+## The secret never leaves the server
+
+The game is worthless if the answer can be read. Defence in depth (ADR 0002):
+
+- the hunt's `misconception` field is `null` until the hunt is resolved;
+- the AI judge answers with codes only, never free text that could leak;
+- every student reply passes a separate leak-guard model before the learner sees it;
+- learner input is screened for injection and personal data;
+- realtime signals carry ids only;
+- a property test checks every pre-resolution response, error and signal, and a red-team evaluation set tries to extract the belief.
+
+No AI call ever runs inside a database transaction: turns go through an outbox and a worker, and the browser is told by a server-sent event. The model never receives personal data. Prompts in `prompts/` are versioned and gated by `evals/`.
+
+## Stack
+
+| Part | Technology |
+| --- | --- |
+| Backend | Java 25, Spring Boot 4.1 (modular monolith, Spring Modulith, virtual threads) |
+| Data | PostgreSQL 17 alone: data, outbox, realtime feed (`LISTEN/NOTIFY`), idempotency and quotas |
+| AI | Google Gemini behind one adapter: Flash for the student and the judge, Flash-Lite for the leak guard (ADR 0012, 0014) |
+| Web | React 19, Vite, TypeScript strict, TanStack Query and Router, Tailwind CSS, i18next with ICU |
+| API | OpenAPI 3.1 written before the code, 51 operations, 46 stable error codes (RFC 9457); client generated from it |
+| Quality | Spectral with OWASP rules, Redocly, oasdiff, Gitleaks, Testcontainers, Vitest, Playwright with axe in 3 languages |
+| Hardening | k6 load test (100 learners at once, 0 errors, 0 leaks), OWASP ZAP passive scans with 0 warnings |
+
+## Run it
+
+The quickest way is the local staging stack: Docker, a JDK and nothing else. It uses the **stub** AI provider, which needs no key and answers fixed texts; in a diagnosis, include `[stub-match]` to get a match, and in the correction, `[stub-fixed]` to get the AHA.
+
+```bash
+(java backend/tools/GenerateKeys.java; echo "BUGHUNT_STAGING_DB_PASSWORD=$(openssl rand -hex 24)") > deploy/staging.env
+docker compose -f deploy/compose.yaml --env-file deploy/staging.env up -d --build
+# Learner app: http://localhost:8088   Administration: http://admin.localhost:8088
+```
+
+To play against the real AI, run the backend with a Gemini API key in `BUGHUNT_LLM_API_KEY` and the model codes in `BUGHUNT_LLM_STUDENT_MODEL`, `BUGHUNT_LLM_JUDGE_MODEL` and `BUGHUNT_LLM_GUARD_MODEL` (see [Commands](#commands)). Sign-in takes any e-mail address, with no code (ADR 0013).
+
+## License
+
+MIT, see `LICENSE`.
+
+---
+
+# API documentation
+
+Reference documentation of the Bug Hunt API.
 
 This documentation applies the rules and principles of the Mauri Service documentation (contract first, encoded conventions, stable error codes, idempotency, versioned actions, signal-only realtime, OWASP mapping, generated references, phases by exit criteria) to this project. It is written for backend and front-end developers, for the jury, and for AI agents working on the project.
 
@@ -25,10 +84,11 @@ The contract `api/openapi.yaml` is the **source of truth**. Everything else expl
 ├── README.md                     This file
 ├── AGENTS.md                     Rules for AI agents (and everyone)
 ├── CLAUDE.md                     Pointer to AGENTS.md
+├── LICENSE                       MIT
 ├── SECURITY.md                   How to report a flaw
 ├── DOCUMENTATION-COMPLETE.md     All documentation in one Markdown file
 ├── api/                          Contract and lint tooling
-│   ├── openapi.yaml              OpenAPI 3.1 contract, 49 operations, a validated example on every request and response
+│   ├── openapi.yaml              OpenAPI 3.1 contract, 51 operations, a validated example on every request and response
 │   ├── errors.yaml               Catalogue of 46 error codes
 │   ├── requirements-coverage.yaml  Product rules BR-01 to BR-18 and their coverage
 │   ├── .spectral.yaml            Spectral rules: OpenAPI, OWASP, project
@@ -50,7 +110,7 @@ The contract `api/openapi.yaml` is the **source of truth**. Everything else expl
 ├── method/                       Phases, adding an operation, tests, ready and done
 ├── architecture/                 System design (Markdown source and designed HTML page)
 ├── frontend/                     Frontend guide (Markdown source and designed HTML page)
-├── decisions/                    ADR 0001 to 0012
+├── decisions/                    ADR 0001 to 0014
 └── references/                   Generated: operation index, error catalogue, traceability, HTML reference
 ```
 
@@ -97,7 +157,9 @@ npx vite build && npx playwright install chromium && npm run e2e   # three langu
 
 `BUGHUNT_API=http://127.0.0.1:8080 npm run dev` points the web application at a running backend instead of the mock.
 
-Verified state of this folder: `openapi-spec-validator` valid; Spectral with the OWASP ruleset, zero warnings; Redocly valid; `verify_contract.py` consistent (49 operations, 46 codes, 18 rules covered, `Location` or a declared exception on every 201, a schema-valid example on every request and 2xx response); Prism mock serving the examples. Each gate was seen failing on a faulty case: an invalid example, a 201 without `Location`, an unused code, a fractional score field, a 4xx without `application/problem+json`. The OWASP gate also caught a real flaw in the first draft (administration endpoints with learner security), fixed by ADR 0007.
+Local staging (Docker: PostgreSQL, backend, Caddy with the built web app, stub AI provider), load test and security scans: `deploy/README.md`, `loadtest/README.md`, `security/README.md`. Demo: `method/demo-script.md`.
+
+Verified state of this folder: `openapi-spec-validator` valid; Spectral with the OWASP ruleset, zero warnings; Redocly valid; `verify_contract.py` consistent (51 operations, 46 codes, 18 rules covered, `Location` or a declared exception on every 201, a schema-valid example on every request and 2xx response); Prism mock serving the examples. Each gate was seen failing on a faulty case: an invalid example, a 201 without `Location`, an unused code, a fractional score field, a 4xx without `application/problem+json`. The OWASP gate also caught a real flaw in the first draft (administration endpoints with learner security), fixed by ADR 0007.
 
 ## Shape of the API
 

@@ -2,7 +2,7 @@
   "name": "bug-hunt-api-contract",
   "private": true,
   "description": "Lint tooling for the OpenAPI contract. Exact versions, installed with npm ci.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "lint": "spectral lint openapi.yaml --ruleset .spectral.yaml --fail-severity=warn && redocly lint openapi.yaml --config redocly.yaml",
     "reference": "redocly build-docs openapi.yaml -o ../references/reference-api.html --title \"Bug Hunt API\"",

@@ -112,3 +112,5 @@ bughunt:
     # Circuit breaker (system design section 6.1): after this many failed calls in a row, refuse new work for a while.
     breaker-failures: 5
     breaker-open: PT30S
+    # Only with provider "stub" (load test, deployment check): the time each fixed answer waits, as a model would.
+    stub-latency: ${BUGHUNT_LLM_STUB_LATENCY:PT0S}

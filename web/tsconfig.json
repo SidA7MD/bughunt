@@ -19,6 +19,15 @@
     "noEmit": true,
     "types": ["vite/client", "node", "@testing-library/jest-dom/vitest"]
   },
-  "include": ["src", "e2e", "vite.config.ts", "orval.config.ts", "playwright.config.ts", "eslint.config.js"],
+  "include": [
+    "src",
+    "e2e",
+    "e2e-staging",
+    "vite.config.ts",
+    "orval.config.ts",
+    "playwright.config.ts",
+    "playwright.staging.config.ts",
+    "eslint.config.js"
+  ],
   "exclude": ["src/admin", "src/features/admin"]
 }

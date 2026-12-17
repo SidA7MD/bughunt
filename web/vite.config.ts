@@ -43,7 +43,8 @@ export default defineConfig({
   preview: { host: '127.0.0.1', port: 4173, strictPort: true, proxy },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    // Built for debugging, never referenced: the bundles carry no sourceMappingURL and Caddy refuses *.map.
+    sourcemap: 'hidden',
     rolldownOptions: { input: { app: 'index.html', admin: 'admin.html' } },
   },
   test: {

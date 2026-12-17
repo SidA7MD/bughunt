@@ -1,0 +1,14 @@
+# Build context of deploy/*.Dockerfile is the repository root: send only what the images need.
+**/node_modules
+**/target
+**/dist
+.git
+.venv
+.env
+*.env
+.oasdiff-base
+web/src/api/generated
+web/test-results
+web/playwright-report
+loadtest/out
+security/out

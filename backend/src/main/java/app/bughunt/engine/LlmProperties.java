@@ -19,7 +19,8 @@ record LlmProperties(
         int retries,
         Duration retryBackoff,
         int breakerFailures,
-        Duration breakerOpen) {
+        Duration breakerOpen,
+        Duration stubLatency) {
 
     boolean hasKeyAndModels() {
         return present(apiKey) && present(studentModel) && present(judgeModel) && present(guardModel);
