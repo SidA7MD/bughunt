@@ -1,0 +1,93 @@
+# Production on one server behind Cloudflare Tunnel (ADR 0011, system design section 13). Guide: deploy/server.md.
+# Secrets come from deploy/server.env, never committed (*.env is ignored by git):
+#   docker compose -f deploy/compose.server.yaml --env-file deploy/server.env --profile named up -d --build
+# No port is published: cloudflared dials out to Cloudflare and reaches Caddy inside the Docker network.
+name: bughunt
+
+services:
+  db:
+    image: postgres:17.6@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bughunt
+      POSTGRES_USER: bughunt
+      POSTGRES_PASSWORD: ${BUGHUNT_DB_PASSWORD:?set BUGHUNT_DB_PASSWORD in deploy/server.env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bughunt -d bughunt"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 1g
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/app.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Listed one by one so the tunnel token and other variables never reach the backend.
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bughunt
+      SPRING_DATASOURCE_USERNAME: bughunt
+      SPRING_DATASOURCE_PASSWORD: ${BUGHUNT_DB_PASSWORD:?}
+      BUGHUNT_AUTH_SIGNING_JWK: ${BUGHUNT_AUTH_SIGNING_JWK:?generate the keys, see deploy/server.md}
+      BUGHUNT_AUTH_EMAIL_ENCRYPTION_KEY: ${BUGHUNT_AUTH_EMAIL_ENCRYPTION_KEY:?}
+      BUGHUNT_AUTH_EMAIL_HMAC_KEY: ${BUGHUNT_AUTH_EMAIL_HMAC_KEY:?}
+      BUGHUNT_AUTH_GRACE_ENCRYPTION_KEY: ${BUGHUNT_AUTH_GRACE_ENCRYPTION_KEY:?}
+      BUGHUNT_PLATFORM_CURSOR_KEY: ${BUGHUNT_PLATFORM_CURSOR_KEY:?}
+      # Gemini (ADR 0014). The model codes are variables, so a model change needs no code change.
+      BUGHUNT_LLM_PROVIDER: gemini
+      BUGHUNT_LLM_API_KEY: ${BUGHUNT_LLM_API_KEY:?set the Gemini key in deploy/server.env}
+      BUGHUNT_LLM_STUDENT_MODEL: ${BUGHUNT_LLM_STUDENT_MODEL:?}
+      BUGHUNT_LLM_JUDGE_MODEL: ${BUGHUNT_LLM_JUDGE_MODEL:?}
+      BUGHUNT_LLM_GUARD_MODEL: ${BUGHUNT_LLM_GUARD_MODEL:?}
+      # ADR 0007: /v1/admin answers only on this host, with a Cloudflare Access token. Unset issuer: always 401.
+      BUGHUNT_ADMIN_HOST: ${BUGHUNT_ADMIN_HOST:-admin.localhost}
+      BUGHUNT_ADMIN_ACCESS_ISSUER: ${BUGHUNT_ADMIN_ACCESS_ISSUER:-}
+      BUGHUNT_ADMIN_ACCESS_AUDIENCE: ${BUGHUNT_ADMIN_ACCESS_AUDIENCE:-}
+      # Cloudflare sets CF-Connecting-IP and overwrites any value a client sends (docs/01-conventions.md section 10).
+      BUGHUNT_RATELIMITS_CLIENTADDRESSHEADER: CF-Connecting-IP
+    mem_limit: 1g
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      BUGHUNT_APP_HOST: ${BUGHUNT_APP_HOST:-localhost}
+      BUGHUNT_ADMIN_HOST: ${BUGHUNT_ADMIN_HOST:-admin.localhost}
+    mem_limit: 128m
+
+  # Named tunnel: fixed hostnames on your domain, SSE, and the admin host behind Access. The production choice.
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    profiles: [named]
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      TUNNEL_TOKEN: ${BUGHUNT_TUNNEL_TOKEN:-}
+    command: ["tunnel", "--no-autoupdate", "run"]
+    mem_limit: 128m
+
+  # Quick tunnel: a random trycloudflare.com address, no account or domain. Testing only: no SSE (the web app falls
+  # back to polling, docs/06-realtime.md section 4), 200 requests in flight at most, no admin host.
+  tunnel-quick:
+    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    profiles: [quick]
+    restart: unless-stopped
+    depends_on:
+      - web
+    # Caddy answers the learner site for the host "web"; the random address is unknown in advance.
+    command: ["tunnel", "--no-autoupdate", "--url", "http://web:80", "--http-host-header", "web"]
+    mem_limit: 128m
+
+volumes:
+  db:

@@ -2,7 +2,7 @@
 
 The production images on one machine (system design section 13): PostgreSQL, the backend, and Caddy serving the built web application with the reverse proxy and the security headers. Fictitious data only. The AI provider is the **stub** (`docs/05-ai-student-engine.md` section 1), never Gemini: the free tier cannot carry a load test (ADR 0014).
 
-There is no VPS or final domain yet. The same `app.Dockerfile`, `web.Dockerfile` and `Caddyfile` are meant for the server of ADR 0011; the tunnel, Access and TLS are added there.
+The same `app.Dockerfile`, `web.Dockerfile` and `Caddyfile` run on the server of ADR 0011, with Gemini, the tunnel and Access: `compose.server.yaml`, guide in `server.md`.
 
 ## Start
 

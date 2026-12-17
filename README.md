@@ -157,7 +157,7 @@ npx vite build && npx playwright install chromium && npm run e2e   # three langu
 
 `BUGHUNT_API=http://127.0.0.1:8080 npm run dev` points the web application at a running backend instead of the mock.
 
-Local staging (Docker: PostgreSQL, backend, Caddy with the built web app, stub AI provider), load test and security scans: `deploy/README.md`, `loadtest/README.md`, `security/README.md`. Demo: `method/demo-script.md`.
+Local staging (Docker: PostgreSQL, backend, Caddy with the built web app, stub AI provider), load test and security scans: `deploy/README.md`, `loadtest/README.md`, `security/README.md`. Production server behind Cloudflare Tunnel: `deploy/server.md`. Demo: `method/demo-script.md`.
 
 Verified state of this folder: `openapi-spec-validator` valid; Spectral with the OWASP ruleset, zero warnings; Redocly valid; `verify_contract.py` consistent (51 operations, 46 codes, 18 rules covered, `Location` or a declared exception on every 201, a schema-valid example on every request and 2xx response); Prism mock serving the examples. Each gate was seen failing on a faulty case: an invalid example, a 201 without `Location`, an unused code, a fractional score field, a 4xx without `application/problem+json`. The OWASP gate also caught a real flaw in the first draft (administration endpoints with learner security), fixed by ADR 0007.
 
