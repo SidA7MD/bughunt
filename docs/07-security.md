@@ -36,7 +36,8 @@ LLM03, LLM04 and LLM08 (supply chain, poisoning, vector stores) are low for v1: 
 - **No CORS**: the web application is served from the same origin as the API; mobile applications are not subject to CORS. No `Access-Control-Allow-*` header is emitted.
 - HSTS in steps: `max-age=300` first, then a day, then a year once every subdomain is HTTPS. No `preload` before the domain is final.
 - On every response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, a restrictive `Permissions-Policy`.
-- Web application: strict `Content-Security-Policy` (`default-src 'self'`, no inline script, no third-party script, `frame-ancestors 'none'`), Trusted Types.
+- Web application: strict `Content-Security-Policy` (`default-src 'self'`, no inline script, no third-party script, `frame-ancestors 'none'`), Trusted Types, `Cross-Origin-Embedder-Policy: require-corp` (`deploy/Caddyfile`).
+- No source map is published: the build keeps them hidden (no `sourceMappingURL`) and Caddy answers 404 to `*.map`.
 
 ## 4. Sensitive data and accepted risks
 
