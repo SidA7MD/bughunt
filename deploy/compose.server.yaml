@@ -39,12 +39,15 @@ services:
       BUGHUNT_AUTH_EMAIL_HMAC_KEY: ${BUGHUNT_AUTH_EMAIL_HMAC_KEY:?}
       BUGHUNT_AUTH_GRACE_ENCRYPTION_KEY: ${BUGHUNT_AUTH_GRACE_ENCRYPTION_KEY:?}
       BUGHUNT_PLATFORM_CURSOR_KEY: ${BUGHUNT_PLATFORM_CURSOR_KEY:?}
-      # Gemini (ADR 0014). The model codes are variables, so a model change needs no code change.
-      BUGHUNT_LLM_PROVIDER: gemini
-      BUGHUNT_LLM_API_KEY: ${BUGHUNT_LLM_API_KEY:?set the Gemini key in deploy/server.env}
-      BUGHUNT_LLM_STUDENT_MODEL: ${BUGHUNT_LLM_STUDENT_MODEL:?}
-      BUGHUNT_LLM_JUDGE_MODEL: ${BUGHUNT_LLM_JUDGE_MODEL:?}
-      BUGHUNT_LLM_GUARD_MODEL: ${BUGHUNT_LLM_GUARD_MODEL:?}
+      # Gemini (ADR 0014). The model codes are variables, so a model change needs no code change. "stub" checks a
+      # deployment without spending the free-tier quota (docs/05-ai-student-engine.md section 1); without a key,
+      # gemini answers 503 SERVICE_UNAVAILABLE on turns and diagnoses.
+      BUGHUNT_LLM_PROVIDER: ${BUGHUNT_LLM_PROVIDER:-gemini}
+      BUGHUNT_LLM_API_KEY: ${BUGHUNT_LLM_API_KEY:-}
+      BUGHUNT_LLM_STUDENT_MODEL: ${BUGHUNT_LLM_STUDENT_MODEL:-gemini-3.6-flash}
+      BUGHUNT_LLM_JUDGE_MODEL: ${BUGHUNT_LLM_JUDGE_MODEL:-gemini-3.6-flash}
+      BUGHUNT_LLM_GUARD_MODEL: ${BUGHUNT_LLM_GUARD_MODEL:-gemini-3.5-flash-lite}
+      BUGHUNT_LLM_STUB_LATENCY: ${BUGHUNT_LLM_STUB_LATENCY:-PT0.8S}
       # ADR 0007: /v1/admin answers only on this host, with a Cloudflare Access token. Unset issuer: always 401.
       BUGHUNT_ADMIN_HOST: ${BUGHUNT_ADMIN_HOST:-admin.localhost}
       BUGHUNT_ADMIN_ACCESS_ISSUER: ${BUGHUNT_ADMIN_ACCESS_ISSUER:-}

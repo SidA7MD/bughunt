@@ -21,7 +21,7 @@ Section 13.1: production runs under its own Linux user with its own rootless Doc
 
 ```bash
 # As ubuntu: Docker from Docker's apt repository.
-sudo apt-get update && sudo apt-get install -y ca-certificates curl git uidmap systemd-container
+sudo apt-get update && sudo apt-get install -y ca-certificates curl git uidmap dbus-user-session systemd-container
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" | sudo tee /etc/apt/sources.list.d/docker.list
@@ -29,6 +29,20 @@ sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli container
 
 # No root daemon: only the rootless one of each user.
 sudo systemctl disable --now docker.service docker.socket
+
+# Ubuntu 24.04 restricts unprivileged user namespaces with AppArmor; rootless Docker needs this profile, or its
+# setup fails with "permission denied" on the user namespace.
+cat <<'EOF' | sudo tee /etc/apparmor.d/usr.bin.rootlesskit
+abi <abi/4.0>,
+include <tunables/global>
+
+/usr/bin/rootlesskit flags=(unconfined) {
+  userns,
+
+  include if exists <local/usr.bin.rootlesskit>
+}
+EOF
+sudo systemctl restart apparmor.service
 
 # The prod user, whose services keep running after logout and start at boot.
 sudo adduser --disabled-password --gecos "" prod
@@ -61,6 +75,8 @@ git clone --branch development git@github.com:SidA7MD/bughunt.git ~/bughunt
 cd ~/bughunt
 ```
 
+Answer `yes` to the GitHub host key question. Until this guide is merged into `development`, clone the branch that holds it instead.
+
 ## 4. Secrets
 
 `deploy/server.env` is ignored by git. New keys for this server: never the staging ones (docs/07-security.md section 6).
@@ -74,16 +90,32 @@ chmod 600 deploy/server.env
 nano deploy/server.env
 ```
 
-Add these lines:
+First check the deployment with the stub, which calls no model and spends no quota. Add this line:
+
+```bash
+BUGHUNT_LLM_PROVIDER=stub
+```
+
+When everything works, replace it with the Gemini key (the model codes default to those of ADR 0014):
 
 ```bash
 BUGHUNT_LLM_API_KEY=<your Gemini key>
-BUGHUNT_LLM_STUDENT_MODEL=gemini-3.6-flash
-BUGHUNT_LLM_JUDGE_MODEL=gemini-3.6-flash
-BUGHUNT_LLM_GUARD_MODEL=gemini-3.5-flash-lite
 ```
 
-The free tier allows about 20 requests a day per model (ADR 0014): use the demo key on the demo day.
+and apply it with `$C --profile <named|quick> up -d` (section 6).
+
+### Gemini quota
+
+The free tier allows 20 requests a day per model and per Google Cloud project (ADR 0014). It resets at midnight Pacific time.
+
+| Action | Flash calls (student, judge) | Flash-Lite calls (guard) |
+| --- | --- | --- |
+| One turn | 1 | 1 |
+| One diagnosis | 1 | 0 |
+| One correction turn | 2 | 0 or 1 |
+| One whole hunt, about | 12 | 7 |
+
+So one free key carries one or two hunts a day; retries after a transient error count too. A second key in the same project shares the same quota: a fresh quota needs a key in a new project (Google AI Studio, Get API key, Create API key in new project). For a jury or a class playing at the same time, enable billing on the key's project.
 
 ## 5. Choose the tunnel
 
@@ -130,9 +162,10 @@ The first build takes several minutes. With `restart: unless-stopped` and linger
 
 ## 7. Check
 
-- `https://<host>/v1/app/config` answers JSON.
+- `curl -s -H 'X-App-Platform: WEB' -H 'X-App-Version: 1.0.0' https://<host>/v1/app/config` answers JSON. Opened in a browser it answers 400 `MALFORMED_REQUEST`: the two headers are required by the contract.
 - `https://<host>/admin.html` answers 404 on the learner host.
-- One full hunt: the student's replies appear without reloading (named tunnel).
+- One full hunt with the stub: the student's replies appear without reloading (named tunnel). The stub judge says MATCH only for a diagnosis containing `[stub-match]`, and accepts a correction only if it contains `[stub-fixed]`.
+- Then switch to Gemini and play one short hunt, no more: the free quota is small.
 - `https://admin.<domain>` asks for Cloudflare Access sign-in first (named tunnel).
 
 ## Update
@@ -156,3 +189,15 @@ gunzip -c ~/backup-<date>.sql.gz | $C exec -T db psql -U bughunt -d bughunt
 ```bash
 $C --profile named down      # keeps the database volume
 ```
+
+## Problems
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `dockerd-rootless-setuptool.sh` fails on the user namespace | The AppArmor profile of section 2 is missing; add it as `ubuntu`, then run the setup again as `prod` |
+| `Cannot connect to the Docker daemon` as `prod` | `DOCKER_HOST` is not set: `source ~/.bashrc`, or open the shell with `sudo machinectl shell prod@`, not `su` |
+| `Permission denied (publickey)` on `git clone` | The deploy key is not saved on GitHub |
+| `required variable ... is missing a value` | A line is missing in `deploy/server.env` |
+| Turns answer 503 | No Gemini key and the provider is `gemini`: set `BUGHUNT_LLM_API_KEY` or `BUGHUNT_LLM_PROVIDER=stub` |
+| Turns fail after a few hunts | The daily Gemini quota is used: see the quota table in section 4; `$C logs app` shows 429 from the provider |
+| The quick tunnel page is blank | Caddy answers an empty 200 to an unknown host: the tunnel must send `--http-host-header web` (it does in `compose.server.yaml`). Otherwise `$C logs tunnel-quick`; it restarts with a new address after a crash |
